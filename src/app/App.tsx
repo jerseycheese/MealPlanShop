@@ -375,6 +375,7 @@ export function App() {
       } else {
         await fetchMealPlan();
         setExpandedMeals(new Set());
+        setSelectedDay(0);
       }
     } catch {
       setError('Failed to generate meal plan');
@@ -486,7 +487,6 @@ export function App() {
     try {
       const { ok, error } = await postAction(API.circularFlippFetch, {
         flyerId: m.flyerId,
-        merchantId: typeof m.merchantId === 'number' ? m.merchantId : null,
         merchantName: m.name,
         validThrough: m.validTo,
       });

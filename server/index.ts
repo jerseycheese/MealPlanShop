@@ -218,7 +218,8 @@ function asyncRoute(
 }
 
 // Serialize routes that mutate output/ — concurrent runs would race on file
-// writes and the shared scanProgress state.
+// writes and the shared scanProgress state. Progress resets to idle here so no
+// route leaves a stale stage behind.
 function withSerial(
   handler: (req: express.Request, res: express.Response) => Promise<void>
 ): (req: express.Request, res: express.Response) => Promise<void> {
@@ -235,6 +236,7 @@ function withSerial(
       await handler(req, res);
     } finally {
       processing = false;
+      scanProgress = { stage: 'idle' };
     }
   };
 }
@@ -905,7 +907,6 @@ app.post(
         const result = await runScanAndPlan(extraction);
         res.json({ success: true, ...result });
       } finally {
-        scanProgress = { stage: 'idle' };
         if (fs.existsSync(tmpPath)) {
           try {
             fs.unlinkSync(tmpPath);
@@ -956,7 +957,6 @@ app.post(
       const body = req.body as
         | {
             flyerId?: unknown;
-            merchantId?: unknown;
             merchantName?: unknown;
             validThrough?: unknown;
           }
@@ -970,10 +970,6 @@ app.post(
         typeof body?.validThrough === 'string' && body.validThrough.trim()
           ? body.validThrough.trim()
           : null;
-      const merchantId =
-        typeof body?.merchantId === 'number' && Number.isFinite(body.merchantId)
-          ? body.merchantId
-          : null;
       if (!Number.isFinite(flyerId) || !merchantName) {
         throw new HttpError(
           400,
@@ -981,28 +977,22 @@ app.post(
         );
       }
 
-      try {
-        scanProgress = { stage: 'fetching', merchant: merchantName };
-        const extraction = await getFlyerExtraction(
-          flyerId,
-          merchantName,
-          validThrough
+      scanProgress = { stage: 'fetching', merchant: merchantName };
+      const extraction = await getFlyerExtraction(
+        flyerId,
+        merchantName,
+        validThrough
+      );
+
+      if (extraction.items.length === 0) {
+        throw new HttpError(
+          422,
+          "This flyer doesn't appear to have grocery items we can plan meals from. Try a different store."
         );
-
-        if (extraction.items.length === 0) {
-          throw new HttpError(
-            422,
-            "This flyer doesn't appear to have grocery items we can plan meals from. Try a different store."
-          );
-        }
-
-        const result = await runScanAndPlan(extraction);
-        if (merchantId !== null)
-          saveCircularPrefs({ lastMerchantId: merchantId });
-        res.json({ success: true, ...result });
-      } finally {
-        scanProgress = { stage: 'idle' };
       }
+
+      const result = await runScanAndPlan(extraction);
+      res.json({ success: true, ...result });
     })
   )
 );
@@ -1034,32 +1024,28 @@ app.post(
       if (flyers.length === 0) {
         throw new HttpError(422, 'No eligible stores to compare.');
       }
-      try {
-        const result = await compareStores(flyers, OUTPUT_DIR, {
-          loadPreferences,
-          generate: generateMealPlan,
-          decorate: decorateMealPlan,
-          getExtraction: (m) =>
-            getFlyerExtraction(m.flyerId, m.name, m.validTo || null),
-          onStore: (m, index, total) => {
-            scanProgress = {
-              stage: 'comparing',
-              merchant: m.name,
-              index,
-              total,
-            };
-          },
-        });
-        res.json({
-          success: true,
-          ranked: result.ranked.map(
-            ({ extraction: _e, plan: _p, ...row }) => row
-          ),
-          skipped: result.skipped,
-        });
-      } finally {
-        scanProgress = { stage: 'idle' };
-      }
+      const result = await compareStores(flyers, OUTPUT_DIR, {
+        loadPreferences,
+        generate: generateMealPlan,
+        decorate: decorateMealPlan,
+        getExtraction: (m) =>
+          getFlyerExtraction(m.flyerId, m.name, m.validTo || null),
+        onStore: (m, index, total) => {
+          scanProgress = {
+            stage: 'comparing',
+            merchant: m.name,
+            index,
+            total,
+          };
+        },
+      });
+      res.json({
+        success: true,
+        ranked: result.ranked.map(
+          ({ extraction: _e, plan: _p, ...row }) => row
+        ),
+        skipped: result.skipped,
+      });
     })
   )
 );
@@ -1075,9 +1061,6 @@ app.post(
         : null;
       if (!picked) {
         throw new HttpError(404, 'That store is not in the last comparison.');
-      }
-      if (typeof picked.merchantId === 'number') {
-        saveCircularPrefs({ lastMerchantId: picked.merchantId });
       }
       res.json({ success: true, storeName: picked.storeName });
     })

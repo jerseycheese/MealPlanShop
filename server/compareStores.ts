@@ -46,7 +46,6 @@ export function planTotal(plan: MealPlanResult): number {
 
 export interface ComparedStore {
   flyerId: number;
-  merchantId: string | number | null;
   storeName: string;
   total: number;
   saleItemsUsed: number;
@@ -114,7 +113,6 @@ export async function compareStores(
       const plan = deps.decorate ? deps.decorate(raw, extraction, prefs) : raw;
       ranked.push({
         flyerId: m.flyerId,
-        merchantId: m.merchantId,
         storeName: m.name,
         total: planTotal(plan),
         saleItemsUsed: plan.shoppingList.filter((s) => s.onSale).length,
