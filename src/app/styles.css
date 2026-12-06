@@ -2008,7 +2008,7 @@ body {
 }
 
 .store-picker__zip-submit:hover:not(:disabled) {
-  background: #2f4630;
+  background: var(--color-primary-hover);
 }
 
 .store-picker__zip-submit:disabled {
@@ -2377,7 +2377,7 @@ body {
 }
 
 .plan-without-circular__submit:hover:not(:disabled) {
-  background: #2f4630;
+  background: var(--color-primary-hover);
 }
 
 .plan-without-circular__submit:disabled {
