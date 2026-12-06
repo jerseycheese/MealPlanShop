@@ -4,11 +4,11 @@
   --color-bg: #faf7f2;
   --color-surface: #ffffff;
   --color-text: #2d2418;
-  --color-text-muted: #8c7e6e;
+  --color-text-muted: #76695a;
   --color-primary: #3d5a3e;
   --color-primary-light: #e8f0e8;
   --color-primary-hover: #4a6e4c;
-  --color-accent: #c75b2b;
+  --color-accent: #b04e22;
   --color-accent-light: #fff0e8;
   --color-on-accent: #ffffff;
   --color-border: #e8e2d8;
@@ -57,6 +57,11 @@ body {
   color: var(--color-text);
   background: var(--color-bg);
   -webkit-font-smoothing: antialiased;
+}
+
+::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
 }
 
 /* ─── App Container ─────────────────────────────── */
@@ -1127,6 +1132,13 @@ body {
   }
   50% {
     opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meal-card,
+  .meal-card__swap--loading {
+    animation: none;
   }
 }
 
