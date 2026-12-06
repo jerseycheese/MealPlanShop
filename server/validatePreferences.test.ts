@@ -246,16 +246,6 @@ assert.deepEqual(
   [{ name: 'Me', excludedIngredients: [], dietaryRestrictions: [] }]
 );
 
-// A member saved before this field existed (no cuisinePreferences key) still
-// validates and the result omits the field — no migration needed.
-assert.deepEqual(
-  validatePreferences({
-    ...base,
-    members: [{ name: 'Me', excludedIngredients: [], dietaryRestrictions: [] }],
-  }).members,
-  [{ name: 'Me', excludedIngredients: [], dietaryRestrictions: [] }]
-);
-
 // An over-length per-member cuisine entry is rejected (same 40-char cap).
 assert.throws(
   () =>
@@ -419,4 +409,4 @@ assert.throws(
   { message: 'Cuisine preferences entries must be 40 characters or fewer' }
 );
 
-console.log('validatePreferences: 38/38 passed');
+console.log('validatePreferences: 37/37 passed');
