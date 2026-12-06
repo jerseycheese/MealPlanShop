@@ -14,10 +14,11 @@ npm run dev        # starts BOTH processes via concurrently:
 Verify before working: `lsof -iTCP:3101 -sTCP:LISTEN` shows the API process and `curl -s localhost:3101/api/preferences` returns JSON. Then open http://localhost:5173.
 
 - Check for an already-running server first (`lsof -iTCP:3101 -iTCP:5173`). Don't start a second instance.
+- If 5173 is taken (another worktree or boot-hill-gm), Vite does not fail. It picks the next free port, usually 5174, and logs `Port 5173 is in use, trying another one`. Read the Vite line in the `npm run dev` output for the real URL. `curl localhost:5173` would hit the other app. Setting `PORT` pins Vite to that port and fails if it is taken (also set `API_PORT`, since the API falls back to `PORT`).
 - Known trap: if the API fails to boot (port conflict, bad env), Vite still starts and every `/api` request hangs. Fix the API process; don't debug the UI.
 - `.claude/launch.json` is the canonical launch (`API_PORT=3101 npm run dev`). If `API_PORT` changes, the Vite proxy follows it, but launch.json and this file are the two places to keep in sync.
 
-CLI pipeline (no UI needed):
+CLI pipeline (no UI needed). `samples/` does not exist in a fresh checkout (its files are gitignored), so `samples/flyer-1.pdf` is a stand-in: pass your own circular PDF or image. Scan and plan need a Gemini key (see Env and data). `npm run plan` fails with "Sale items file not found" until a scan has written `output/extraction.json`.
 
 ```bash
 npm run scan -- samples/flyer-1.pdf       # circular -> Gemini vision -> output/extraction.json
@@ -33,7 +34,8 @@ npm test           # tsx scripts/run-tests.ts — custom runner, NOT jest/vitest
 
 - The runner imports a hardcoded list of suites in `scripts/run-tests.ts`. A new test file does nothing until it's added to that list.
 - Sync suites assert at import time; async suites export `run()`. The runner collects all failures and exits 1 if any failed.
-- Passing looks like: every suite reported, exit 0. Run it before every commit. CI (`.github/workflows/ci.yml`) runs more than `npm test`, so a green local run can still go red there. The full CI set: `npx tsc --noEmit`, `npm run lint`, `npm run knip`, `npm test`, `npm run build:client`.
+- Tests pass with no Gemini key set and without poppler installed (the tests do not call poppler).
+- Passing looks like: every suite reported, `All N suites passed`, exit 0. Run it before every commit. CI (`.github/workflows/ci.yml`) runs more than `npm test`, so a green local run can still go red there. The full CI set: `npx tsc --noEmit`, `npm run lint`, `npm run knip`, `npm test`, `npm run build:client`. `npm run lint` prints about 40 warnings on a clean checkout; exit 0 is a pass. `npm install` also reports audit vulnerabilities; ignore them here.
 
 ## Env and data
 

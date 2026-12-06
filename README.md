@@ -36,7 +36,7 @@ npm install
 npm start          # builds the UI, then serves it + the API on http://localhost:3101
 ```
 
-Add a Gemini key in Settings, or set `GEMINI_API_KEY` in `.env`. PDF scanning is optional here — without poppler, PDF upload is hidden and image upload + store auto-fetch still work (see Setup to enable it). For the two-port dev server with hot reload, use `npm run dev` (see Usage).
+Add a Gemini key in Settings, or set `GEMINI_API_KEY` in `.env`. PDF scanning is optional here — without poppler, PDF upload is hidden and image upload + store auto-fetch still work (see Setup to enable it). For the two-port dev server with hot reload, use `npm run dev` (see Usage). To run the tests, use `npm test` (see Tests).
 
 ## Setup
 
@@ -72,7 +72,7 @@ npm run dev
 
 Opens a local dev server — API on `http://localhost:3101`, UI on `http://localhost:5173`. From there you can pick your store to auto-fetch this week's ad, upload a circular manually, view the current meal plan, and hit Regenerate to rebuild from the last scan.
 
-If port 3101 conflicts with another local service, override with `API_PORT`:
+If port 5173 is taken, Vite moves to the next free port (usually 5174) and prints the URL in the `npm run dev` output. Use that URL, not 5173. If port 3101 conflicts with another local service, override with `API_PORT`:
 
 ```bash
 API_PORT=3201 npm run dev
@@ -90,6 +90,8 @@ API_PORT=3201 npm run dev
 > Auto-fetch reads weekly ads from Flipp's unofficial JSON API. Their ToS prohibits scraping, so keep this personal-use only — don't productize without reworking the source.
 
 The `.env.example` `STORE_NAME` / `STORE_ADDRESS` / `STORE_ZIP` / `STORE_CODE` keys are not read by the app — auto-fetch uses the ZIP you enter in the picker. They're kept only as a handy place to jot your store details.
+
+The CLI examples below use `samples/flyer-1.pdf` as a stand-in. `samples/` does not exist in a fresh checkout (its files are gitignored), so pass your own circular (PDF or image). Scanning and planning need a Gemini key.
 
 ### Full pipeline (scan + plan in one step)
 
@@ -122,6 +124,14 @@ Reads from `output/extraction.json` and writes to `output/meal-plan.json`.
 For household preferences (size, dietary restrictions, cuisine preferences, which meals to plan), use the **Preferences** button in the web UI header. They apply to the next Regenerate or Upload. Defaults: household 2, low carb + low sodium, Italian/Mexican/Asian/American.
 
 Saved values live in `~/.config/mealplanshop/preferences.json` — outside the gitignored, per-checkout `output/`, so every git worktree and the main tree share one set instead of each forking its own copy. Override the location with `MEALPLANSHOP_DATA_DIR` (e.g. point it at a synced folder). The Preferences modal also has **Export** / **Import** buttons to download your prefs as JSON and restore them later — a portable backup that seeds a fresh machine.
+
+## Tests
+
+```bash
+npm test
+```
+
+This runs a custom runner (`scripts/run-tests.ts`), not jest or vitest. It passes with no Gemini key set. Passing ends with `All N suites passed` and exit 0. CI also runs `npx tsc --noEmit`, `npm run lint`, `npm run knip`, and `npm run build:client`.
 
 ## Output format
 
