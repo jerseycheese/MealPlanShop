@@ -91,7 +91,7 @@ API_PORT=3201 npm run dev
 
 The `.env.example` `STORE_NAME` / `STORE_ADDRESS` / `STORE_ZIP` / `STORE_CODE` keys are not read by the app — auto-fetch uses the ZIP you enter in the picker. They're kept only as a handy place to jot your store details.
 
-The CLI examples below use `samples/flyer-1.pdf` as a stand-in. The `samples/` folder is gitignored and does not exist in a fresh checkout, so pass your own circular (PDF or image). Scanning and planning need a Gemini key.
+The CLI examples below use `samples/flyer-1.pdf` as a stand-in. `samples/` does not exist in a fresh checkout (its files are gitignored), so pass your own circular (PDF or image). Scanning and planning need a Gemini key.
 
 ### Full pipeline (scan + plan in one step)
 
