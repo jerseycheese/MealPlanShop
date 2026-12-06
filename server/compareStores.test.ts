@@ -33,7 +33,6 @@ async function test(name: string, fn: () => Promise<void> | void) {
 function merchant(flyerId: number, name: string, daysLeft = 3): FlippMerchant {
   return {
     flyerId,
-    merchantId: flyerId,
     name,
     validFrom: '2026-10-20',
     validTo: '2026-10-30',

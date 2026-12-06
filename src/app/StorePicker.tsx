@@ -6,7 +6,6 @@ import { formatDateRange } from './formatDateRange';
 
 export interface FlippMerchant {
   flyerId: number;
-  merchantId: string | number | null;
   name: string;
   validFrom: string;
   validTo: string;

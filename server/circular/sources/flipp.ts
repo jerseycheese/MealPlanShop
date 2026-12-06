@@ -67,7 +67,6 @@ const BOILERPLATE_DISCLAIMER = /not be available|check your store|locations/i;
 
 export interface FlippMerchant {
   flyerId: number;
-  merchantId: string | number | null;
   name: string;
   validFrom: string;
   validTo: string;
@@ -79,7 +78,6 @@ interface FlippFlyerRaw {
   id: number;
   name?: string;
   merchant?: string;
-  merchant_id?: string | number;
   merchant_logo?: string;
   valid_from?: string;
   valid_to?: string;
@@ -225,7 +223,6 @@ export function toMerchants(
   for (const [name, f] of byMerchant) {
     merchants.push({
       flyerId: f.id,
-      merchantId: f.merchant_id ?? null,
       name,
       validFrom: f.valid_from ?? '',
       validTo: f.valid_to,
