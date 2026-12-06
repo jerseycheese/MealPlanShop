@@ -922,7 +922,7 @@ export function App() {
               onClick={closeStorePicker}
               aria-label="Close"
             >
-              x
+              ×
             </button>
             <StorePicker
               onFetch={handleFlippFetch}
@@ -1007,156 +1007,158 @@ export function App() {
         </div>
       )}
 
-      {!mealPlan ? (
-        <div className="empty-state">
-          <h2 className="empty-state__title">No meal plan yet</h2>
-          <p className="empty-state__text">
-            Pick your store's weekly circular and we'll build a meal plan around
-            the deals.
-          </p>
-          <div className="empty-state__picker">
-            <StorePicker
-              onFetch={handleFlippFetch}
-              onCompare={handleCompare}
-              onUploadFile={handleUpload}
+      <main className="app__main">
+        {!mealPlan ? (
+          <div className="empty-state">
+            <h2 className="empty-state__title">No meal plan yet</h2>
+            <p className="empty-state__text">
+              Pick your store's weekly circular and we'll build a meal plan
+              around the deals.
+            </p>
+            <div className="empty-state__picker">
+              <StorePicker
+                onFetch={handleFlippFetch}
+                onCompare={handleCompare}
+                onUploadFile={handleUpload}
+                disabled={busy}
+                pdfSupported={pdfSupported}
+              />
+            </div>
+            <div className="empty-state__divider" role="separator">
+              <span className="empty-state__divider-text">or</span>
+            </div>
+            <PlanWithoutCircular
+              onSubmit={handlePlanWithoutCircular}
               disabled={busy}
-              pdfSupported={pdfSupported}
             />
           </div>
-          <div className="empty-state__divider" role="separator">
-            <span className="empty-state__divider-text">or</span>
-          </div>
-          <PlanWithoutCircular
-            onSubmit={handlePlanWithoutCircular}
-            disabled={busy}
-          />
-        </div>
-      ) : (
-        <>
-          {stale && !generating && (
-            <div className="meal-plan-stale-banner" role="status">
-              <span className="meal-plan-stale-banner__text">
-                Your preferences changed since this plan was generated.
-              </span>
+        ) : (
+          <>
+            {stale && !generating && (
+              <div className="meal-plan-stale-banner" role="status">
+                <span className="meal-plan-stale-banner__text">
+                  Your preferences changed since this plan was generated.
+                </span>
+                <button
+                  className="meal-plan-stale-banner__cta"
+                  onClick={handleRegenerate}
+                  disabled={busy}
+                >
+                  Regenerate to apply
+                </button>
+              </div>
+            )}
+
+            <div
+              className="view-toggle"
+              role="group"
+              aria-label="Choose plan layout"
+            >
               <button
-                className="meal-plan-stale-banner__cta"
-                onClick={handleRegenerate}
-                disabled={busy}
+                type="button"
+                className={`view-toggle__btn ${viewMode === 'day' ? 'view-toggle__btn--active' : ''}`}
+                aria-pressed={viewMode === 'day'}
+                onClick={() => {
+                  setViewMode('day');
+                  setPickedUp(null);
+                }}
               >
-                Regenerate to apply
+                Day
+              </button>
+              <button
+                type="button"
+                className={`view-toggle__btn ${viewMode === 'week' ? 'view-toggle__btn--active' : ''}`}
+                aria-pressed={viewMode === 'week'}
+                onClick={() => setViewMode('week')}
+              >
+                Week
               </button>
             </div>
-          )}
 
-          <div
-            className="view-toggle"
-            role="group"
-            aria-label="Choose plan layout"
-          >
-            <button
-              type="button"
-              className={`view-toggle__btn ${viewMode === 'day' ? 'view-toggle__btn--active' : ''}`}
-              aria-pressed={viewMode === 'day'}
-              onClick={() => {
-                setViewMode('day');
-                setPickedUp(null);
-              }}
-            >
-              Day
-            </button>
-            <button
-              type="button"
-              className={`view-toggle__btn ${viewMode === 'week' ? 'view-toggle__btn--active' : ''}`}
-              aria-pressed={viewMode === 'week'}
-              onClick={() => setViewMode('week')}
-            >
-              Week
-            </button>
-          </div>
+            {viewMode === 'day' ? (
+              <>
+                <nav className="day-tabs">
+                  {mealPlan.weekPlan.map((d, i) => (
+                    <button
+                      key={d.day}
+                      className={`day-tabs__tab ${i === selectedDay ? 'day-tabs__tab--active' : ''}`}
+                      onClick={() => setSelectedDay(i)}
+                    >
+                      {dayTabLabel(d.day)}
+                    </button>
+                  ))}
+                </nav>
 
-          {viewMode === 'day' ? (
-            <>
-              <nav className="day-tabs">
-                {mealPlan.weekPlan.map((d, i) => (
-                  <button
-                    key={d.day}
-                    className={`day-tabs__tab ${i === selectedDay ? 'day-tabs__tab--active' : ''}`}
-                    onClick={() => setSelectedDay(i)}
-                  >
-                    {dayTabLabel(d.day)}
-                  </button>
-                ))}
-              </nav>
+                {day && (
+                  <div className="day-view">
+                    <h2 className="day-view__title">{day.day}</h2>
+                    {MEAL_TYPES.flatMap((type, i) => {
+                      const meal = day[type];
+                      if (!meal) return [];
+                      const key = `${day.day}-${type}`;
+                      const isSwapping = swappingKey === key;
+                      return (
+                        <MealCard
+                          key={key}
+                          meal={meal}
+                          type={type.charAt(0).toUpperCase() + type.slice(1)}
+                          expanded={expandedMeals.has(key)}
+                          onToggle={() => toggleMeal(key)}
+                          animationDelay={i * MEAL_CARD_STAGGER_MS}
+                          onSwap={() => handleSwap(day.day, type)}
+                          swapping={isSwapping}
+                          swapDisabled={(busy && !isSwapping) || stale}
+                          swapDisabledReason={
+                            stale
+                              ? 'Regenerate first to apply preference changes'
+                              : null
+                          }
+                          swapError={
+                            swapError?.key === key ? swapError.message : null
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            ) : (
+              <WeekView
+                weekPlan={mealPlan.weekPlan}
+                pickedUp={pickedUp}
+                movingPair={movingPair}
+                interactionDisabled={busy || stale}
+                statusMessage={weekStatusMessage(
+                  movingPair,
+                  pickedUp,
+                  moveStatus
+                )}
+                moveError={moveError}
+                onCellActivate={handleCellActivate}
+                onCellPick={handleCellPick}
+                onCellDrop={handleCellDrop}
+                onCellDragEnd={() => setPickedUp(null)}
+              />
+            )}
 
-              {day && (
-                <main className="day-view">
-                  <h2 className="day-view__title">{day.day}</h2>
-                  {MEAL_TYPES.flatMap((type, i) => {
-                    const meal = day[type];
-                    if (!meal) return [];
-                    const key = `${day.day}-${type}`;
-                    const isSwapping = swappingKey === key;
-                    return (
-                      <MealCard
-                        key={key}
-                        meal={meal}
-                        type={type.charAt(0).toUpperCase() + type.slice(1)}
-                        expanded={expandedMeals.has(key)}
-                        onToggle={() => toggleMeal(key)}
-                        animationDelay={i * MEAL_CARD_STAGGER_MS}
-                        onSwap={() => handleSwap(day.day, type)}
-                        swapping={isSwapping}
-                        swapDisabled={(busy && !isSwapping) || stale}
-                        swapDisabledReason={
-                          stale
-                            ? 'Regenerate first to apply preference changes'
-                            : null
-                        }
-                        swapError={
-                          swapError?.key === key ? swapError.message : null
-                        }
-                      />
-                    );
-                  })}
-                </main>
-              )}
-            </>
-          ) : (
-            <WeekView
-              weekPlan={mealPlan.weekPlan}
-              pickedUp={pickedUp}
-              movingPair={movingPair}
-              interactionDisabled={busy || stale}
-              statusMessage={weekStatusMessage(
-                movingPair,
-                pickedUp,
-                moveStatus
-              )}
-              moveError={moveError}
-              onCellActivate={handleCellActivate}
-              onCellPick={handleCellPick}
-              onCellDrop={handleCellDrop}
-              onCellDragEnd={() => setPickedUp(null)}
+            <ShoppingList
+              items={filterPantry(mealPlan.shoppingList, pantryStaples)}
+              checkedKeys={checkedKeys}
+              onToggle={toggleChecked}
+              mealPlanTotal={mealPlan.weekPlan
+                .flatMap((d) => MEAL_TYPES.map((t) => d[t]?.estimatedCost ?? 0))
+                .reduce((a, b) => a + b, 0)}
+              loyaltyProgram={loyaltyProgramFor(circular?.storeName ?? null)}
+              extras={extras}
+              onAddExtras={addExtras}
+              onRemoveExtra={removeExtra}
+              onRestockPantry={restockPantry}
+              remindersSupported={remindersSupported}
+              onSendToReminders={pushToReminders}
             />
-          )}
-
-          <ShoppingList
-            items={filterPantry(mealPlan.shoppingList, pantryStaples)}
-            checkedKeys={checkedKeys}
-            onToggle={toggleChecked}
-            mealPlanTotal={mealPlan.weekPlan
-              .flatMap((d) => MEAL_TYPES.map((t) => d[t]?.estimatedCost ?? 0))
-              .reduce((a, b) => a + b, 0)}
-            loyaltyProgram={loyaltyProgramFor(circular?.storeName ?? null)}
-            extras={extras}
-            onAddExtras={addExtras}
-            onRemoveExtra={removeExtra}
-            onRestockPantry={restockPantry}
-            remindersSupported={remindersSupported}
-            onSendToReminders={pushToReminders}
-          />
-        </>
-      )}
+          </>
+        )}
+      </main>
     </div>
   );
 }
