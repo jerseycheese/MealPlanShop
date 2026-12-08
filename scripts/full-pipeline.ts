@@ -1,5 +1,11 @@
 import 'dotenv/config';
 import * as fs from 'node:fs';
+import * as path from 'node:path';
+import type {
+  ExtractionResult,
+  MealPlanResult,
+  UserPreferences,
+} from '../types';
 import { scanCircular, writeExtraction } from './scan-circular';
 import {
   generateMealPlan,
@@ -7,6 +13,38 @@ import {
   DEFAULT_PREFERENCES,
 } from './generate-meal-plan';
 import { loadPreferences } from '../server/dataDir';
+import { scanAndPlan } from '../server/scanAndPlan';
+
+// Plans first, then writes both files, so a failed or empty scan leaves the last
+// circular and plan as they were.
+export async function planAndWrite(
+  extraction: ExtractionResult,
+  preferences: UserPreferences,
+  generate = generateMealPlan,
+  outputDir = path.join(__dirname, '../output')
+): Promise<MealPlanResult> {
+  let written: MealPlanResult | undefined;
+  await scanAndPlan(extraction, {
+    loadPreferences: () => preferences,
+    generate,
+    commit: (ext, plan) => {
+      const extractionPath = writeExtraction(
+        ext,
+        path.join(outputDir, 'extraction.json')
+      );
+      console.log(`Extraction written to: ${extractionPath}`);
+      const { result, outputPath } = writeMealPlan(
+        plan,
+        ext.items,
+        preferences,
+        path.join(outputDir, 'meal-plan.json')
+      );
+      console.log(`Meal plan written to: ${outputPath}`);
+      written = result;
+    },
+  });
+  return written!;
+}
 
 async function main() {
   const imagePath = process.argv[2];
@@ -27,23 +65,13 @@ async function main() {
   // Step 1: Extract sale items from circular photo
   console.log('--- Step 1: Scanning circular ---');
   const extraction = await scanCircular(imagePath);
-  console.log(`Extraction written to: ${writeExtraction(extraction)}\n`);
-
-  if (extraction.items.length === 0) {
-    console.error('No sale items extracted. Check the image quality.');
-    process.exit(1);
-  }
 
   // Step 2: Generate meal plan from sale items
-  console.log('--- Step 2: Generating meal plan ---');
-  const preferences = loadPreferences(DEFAULT_PREFERENCES);
-
-  const { result: mealPlan, outputPath } = writeMealPlan(
-    await generateMealPlan(extraction.items, preferences),
-    extraction.items,
-    preferences
+  console.log('\n--- Step 2: Generating meal plan ---');
+  const mealPlan = await planAndWrite(
+    extraction,
+    loadPreferences(DEFAULT_PREFERENCES)
   );
-  console.log(`Meal plan written to: ${outputPath}`);
 
   // Print final summary
   console.log('\n=== Pipeline Complete ===');
@@ -58,7 +86,9 @@ async function main() {
   console.log(`  Items on sale: ${saleCount}/${totalItems} (${salePct}%)`);
 }
 
-main().catch((err) => {
-  console.error('Error:', err.message);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('Error:', err.message);
+    process.exit(1);
+  });
+}
