@@ -586,14 +586,16 @@ export function App() {
     }
   };
 
-  const toggleChecked = (key: string) => {
+  // A row can answer to more than one key (see rowKeys): unchecking clears all of
+  // them, checking writes the first.
+  const toggleChecked = (keys: string[]) => {
     if (!mealPlan?.planId) return;
     const planId = mealPlan.planId;
     const next = new Set(checkedKeys);
-    if (next.has(key)) {
-      next.delete(key);
+    if (keys.some((key) => next.has(key))) {
+      keys.forEach((key) => next.delete(key));
     } else {
-      next.add(key);
+      next.add(keys[0]);
     }
     setCheckedKeys(next);
 
@@ -620,8 +622,10 @@ export function App() {
         if (seq !== shoppingListPutSeq.current) return;
         setCheckedKeys((current) => {
           const reverted = new Set(current);
-          if (reverted.has(key)) reverted.delete(key);
-          else reverted.add(key);
+          for (const key of keys) {
+            if (checkedKeys.has(key)) reverted.add(key);
+            else reverted.delete(key);
+          }
           return reverted;
         });
       });
