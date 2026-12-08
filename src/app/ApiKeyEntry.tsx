@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { API } from './endpoints';
-import { fetchJson } from './fetchJson';
+import { fetchJson, postAction } from './fetchJson';
 
 const KEY_PAGE_URL = 'https://aistudio.google.com/apikey';
 
@@ -48,14 +48,13 @@ export function ApiKeyEntry({ onChange }: ApiKeyEntryProps) {
     setError(null);
     setSaved(false);
     try {
-      const res = await fetch(API.secrets, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ geminiApiKey: key }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.success) {
-        setError(data.error || "Couldn't save the key.");
+      const { ok, data, error } = await postAction<{ masked?: unknown }>(
+        API.secrets,
+        { geminiApiKey: key },
+        'PUT'
+      );
+      if (!ok) {
+        setError(error || "Couldn't save the key.");
         return;
       }
       setMasked(typeof data.masked === 'string' ? data.masked : null);
@@ -74,10 +73,12 @@ export function ApiKeyEntry({ onChange }: ApiKeyEntryProps) {
     setError(null);
     setSaved(false);
     try {
-      const res = await fetch(API.secrets, { method: 'DELETE' });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.success) {
-        setError(data.error || "Couldn't clear the key.");
+      const { ok, data, error } = await postAction<{
+        hasKey?: boolean;
+        masked?: unknown;
+      }>(API.secrets, undefined, 'DELETE');
+      if (!ok) {
+        setError(error || "Couldn't clear the key.");
         return;
       }
       // The server reports the effective status after clearing — a GEMINI_API_KEY

@@ -586,6 +586,19 @@ export function App() {
     }
   };
 
+  // Every write carries the full state (checked + extras) so the two paths can't
+  // clobber each other: last write wins with everything intact.
+  const putListState = (
+    planId: string,
+    checked: Iterable<string>,
+    extraItems: ExtraItem[]
+  ) =>
+    postAction(
+      API.shoppingListState,
+      { planId, checkedKeys: [...checked], extraItems },
+      'PUT'
+    );
+
   // A row can answer to more than one key (see rowKeys): unchecking clears all of
   // them, checking writes the first.
   const toggleChecked = (keys: string[]) => {
@@ -600,20 +613,9 @@ export function App() {
     setCheckedKeys(next);
 
     const seq = ++shoppingListPutSeq.current;
-    const snapshot = [...next];
-    // Every write carries the full state (checked + extras) so the two paths
-    // can't clobber each other — last write wins with everything intact.
-    fetch(API.shoppingListState, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        planId,
-        checkedKeys: snapshot,
-        extraItems: extras,
-      }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    putListState(planId, next, extras)
+      .then(({ ok }) => {
+        if (!ok) throw new Error('Could not save the shopping list');
       })
       .catch(() => {
         // Only revert if this is still the latest in-flight request. A newer
@@ -635,17 +637,11 @@ export function App() {
   // fire-and-forget: a dropped save just means re-adding, so no revert needed.
   const persistExtras = (nextExtras: ExtraItem[]) => {
     if (!mealPlan?.planId) return;
-    fetch(API.shoppingListState, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        planId: mealPlan.planId,
-        checkedKeys: [...checkedKeysRef.current],
-        extraItems: nextExtras,
-      }),
-    }).catch(() => {
-      /* best-effort */
-    });
+    putListState(mealPlan.planId, checkedKeysRef.current, nextExtras).catch(
+      () => {
+        /* best-effort */
+      }
+    );
   };
 
   // Ask the server to drop/add pantry staples (one shared path for both

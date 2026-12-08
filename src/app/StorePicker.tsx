@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { UploadCircular } from './UploadCircular';
 import { API } from './endpoints';
-import { fetchJson } from './fetchJson';
+import { fetchJson, postAction } from './fetchJson';
 import { formatDateRange } from './formatDateRange';
 
 export interface FlippMerchant {
@@ -48,14 +48,11 @@ export function StorePicker({
     setError(null);
     setActiveZip(code);
     try {
-      const res = await fetch(API.circularFlippStores, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ postalCode: code }),
-      });
-      const data = await res.json();
-      if (!data.success) {
-        setError(data.error || "Couldn't load stores");
+      const { ok, data, error } = await postAction<{
+        merchants?: FlippMerchant[];
+      }>(API.circularFlippStores, { postalCode: code });
+      if (!ok) {
+        setError(error || "Couldn't load stores");
         setMerchants(null);
       } else {
         setMerchants(data.merchants ?? []);
