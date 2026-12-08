@@ -1,25 +1,25 @@
-import type { ShoppingListItem, ExtraItem } from "../../types";
-import { normalize } from "../../normalize";
+import type { ShoppingListItem, ExtraItem } from '../../types';
+import { normalize } from '../../normalize';
 
 // Aisle order for the on-screen list and the copied text alike. Lives here (not
 // in ShoppingList.tsx) so the formatter can sort without importing the component.
 export const CATEGORY_ORDER = [
-  "produce",
-  "meat",
-  "seafood",
-  "deli",
-  "dairy",
-  "bakery",
-  "pantry",
-  "snacks",
-  "beverages",
+  'produce',
+  'meat',
+  'seafood',
+  'deli',
+  'dairy',
+  'bakery',
+  'pantry',
+  'snacks',
+  'beverages',
 ];
 
 // One textarea line = one extra item. Trim and drop blanks so a stray newline
 // doesn't become an empty reminder when the list is pasted.
 export function parseExtraItems(text: string): string[] {
   return text
-    .split("\n")
+    .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
 }
@@ -42,7 +42,7 @@ function categoryRank(category: string): number {
 // order. Don't swap it for an unstable sort.
 function buildShoppingListRows(
   items: ShoppingListItem[],
-  extras: ExtraItem[],
+  extras: ExtraItem[]
 ): { label: string; category: string }[] {
   type Row = { name: string; category: string; quantity?: string };
   const all: Row[] = [
@@ -73,7 +73,7 @@ function buildShoppingListRows(
 // Flat one-line-per-item list, no headers — for the copied text.
 export function buildShoppingListLines(
   items: ShoppingListItem[],
-  extras: ExtraItem[],
+  extras: ExtraItem[]
 ): string[] {
   return buildShoppingListRows(items, extras).map((row) => row.label);
 }
@@ -84,16 +84,16 @@ export function buildShoppingListLines(
 // One divider per category, in aisle order (mirrors the on-screen grouping).
 export function buildReminderLines(
   items: ShoppingListItem[],
-  extras: ExtraItem[],
+  extras: ExtraItem[]
 ): string[] {
   const groups = new Map<string, string[]>();
   for (const row of buildShoppingListRows(items, extras)) {
-    const cat = (row.category || "other").toLowerCase();
+    const cat = (row.category || 'other').toLowerCase();
     if (!groups.has(cat)) groups.set(cat, []);
     groups.get(cat)!.push(row.label);
   }
   const cats = [...groups.keys()].sort(
-    (a, b) => categoryRank(a) - categoryRank(b),
+    (a, b) => categoryRank(a) - categoryRank(b)
   );
   const out: string[] = [];
   for (const cat of cats) {
@@ -108,7 +108,7 @@ export function buildReminderLines(
 // into Apple Reminders (or any notes app) with each line becoming its own entry.
 export function formatShoppingListText(
   items: ShoppingListItem[],
-  extras: ExtraItem[],
+  extras: ExtraItem[]
 ): string {
-  return buildShoppingListLines(items, extras).join("\n");
+  return buildShoppingListLines(items, extras).join('\n');
 }
