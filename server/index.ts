@@ -360,17 +360,22 @@ app.use(express.json());
 
 // Conservative defaults; the API is local-only today but these prevent runaway
 // loops from a buggy client and slow down brute-force attempts if exposed.
-app.use('/api/', rateLimit({ windowMs: 60_000, limit: 120 }));
-app.use('/api/circular/upload', rateLimit({ windowMs: 60_000, limit: 10 }));
-app.use(
-  '/api/circular/flipp/fetch',
-  rateLimit({ windowMs: 60_000, limit: 20 })
-);
-app.use(
-  '/api/extra-items/estimate',
-  rateLimit({ windowMs: 60_000, limit: 30 })
-);
-app.use('/api/reminders', rateLimit({ windowMs: 60_000, limit: 30 }));
+// The 429 carries the same envelope as every other API error, so the client can
+// show the real reason.
+const perMinute = (limit: number) =>
+  rateLimit({
+    windowMs: 60_000,
+    limit,
+    message: {
+      success: false,
+      error: 'Too many requests. Wait a minute and try again.',
+    },
+  });
+app.use('/api/', perMinute(120));
+app.use('/api/circular/upload', perMinute(10));
+app.use('/api/circular/flipp/fetch', perMinute(20));
+app.use('/api/extra-items/estimate', perMinute(30));
+app.use('/api/reminders', perMinute(30));
 
 app.get('/api/preferences', (_req, res) => {
   res.json({ preferences: loadPreferences() });
@@ -1066,6 +1071,15 @@ app.post(
     })
   )
 );
+
+// Unmatched API paths answer in JSON, ahead of Express's HTML 404 and the
+// production SPA fallback.
+app.use('/api', (req, res) => {
+  res.status(404).json({
+    success: false,
+    error: `No API route for ${req.method} ${req.baseUrl}${req.path}`,
+  });
+});
 
 app.use(
   (

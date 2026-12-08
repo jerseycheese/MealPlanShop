@@ -42,6 +42,7 @@ const SUITES = [
   'src/app/formatDateRange.test.ts',
   'src/app/formatShoppingListText.test.ts',
   'src/app/formatSalePrice.test.ts',
+  'src/app/fetchJson.test.ts',
   'src/app/matchesPantryStaple.test.ts',
   'src/app/shoppingItemKey.test.ts',
   'src/app/pantryStaples.test.ts',

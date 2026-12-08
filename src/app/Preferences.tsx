@@ -11,7 +11,7 @@ import {
   findExcludedUseUpConflicts,
 } from './preferenceConflicts';
 import { API } from './endpoints';
-import { fetchJson } from './fetchJson';
+import { fetchJson, postAction } from './fetchJson';
 import { ApiKeyEntry } from './ApiKeyEntry';
 import { useDialog } from './useDialog';
 
@@ -96,17 +96,11 @@ export function Preferences({
     else setSaving(true);
     setError(null);
     try {
-      const res = await fetch(API.preferences, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(prefs),
-      });
-      if (!res.ok && res.status >= 500) {
-        throw new Error(`preferences save failed: ${res.status}`);
-      }
-      const data = await res.json();
-      if (!data.success) {
-        setError(data.error || "Couldn't save");
+      const { ok, data, error } = await postAction<{
+        preferences: UserPreferences;
+      }>(API.preferences, prefs, 'PUT');
+      if (!ok) {
+        setError(error || "Couldn't save");
         return;
       }
       onSaved(data.preferences, { regenerate: opts.regenerate });
@@ -150,14 +144,11 @@ export function Preferences({
     }
     setSaving(true);
     try {
-      const res = await fetch(API.preferences, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(parsed),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.success) {
-        setError(data.error || "Couldn't import those preferences.");
+      const { ok, data, error } = await postAction<{
+        preferences: UserPreferences;
+      }>(API.preferences, parsed as object, 'PUT');
+      if (!ok) {
+        setError(error || "Couldn't import those preferences.");
         return;
       }
       onSaved(data.preferences);

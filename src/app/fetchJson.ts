@@ -13,15 +13,16 @@ export async function fetchJson<T = unknown>(
   return (await res.json()) as T;
 }
 
-// The mutation counterpart: POST, parse the body whatever the status, and read
-// the server's `{ success, error }` envelope. A JSON body object is sent as
-// JSON; FormData goes as-is. Network and parse failures still throw, so each
-// caller keeps its own "couldn't reach the server" message.
+// The mutation counterpart: parse the body whatever the status, and read the
+// server's `{ success, error }` envelope. A JSON body object is sent as JSON;
+// FormData goes as-is. Network failures still throw, so each caller keeps its own
+// "couldn't reach the server" message.
 export async function postAction<T = Record<string, unknown>>(
   url: string,
-  body?: object | FormData
+  body?: object | FormData,
+  method: 'POST' | 'PUT' | 'DELETE' = 'POST'
 ): Promise<{ ok: boolean; data: T; error?: string }> {
-  const init: RequestInit = { method: 'POST' };
+  const init: RequestInit = { method };
   if (body instanceof FormData) {
     init.body = body;
   } else if (body !== undefined) {
@@ -29,6 +30,11 @@ export async function postAction<T = Record<string, unknown>>(
     init.body = JSON.stringify(body);
   }
   const res = await fetch(url, init);
-  const data = await res.json();
+  // A non-JSON body (a proxy page, a plain-text error) still has a status worth
+  // showing.
+  const data = await res.json().catch(() => ({
+    success: false,
+    error: res.ok ? undefined : res.statusText,
+  }));
   return { ok: Boolean(data?.success), data, error: data?.error };
 }
