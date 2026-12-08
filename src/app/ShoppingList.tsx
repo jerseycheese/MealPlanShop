@@ -1,19 +1,20 @@
 import { useState } from 'react';
 import type { ExtraItem, ShoppingListItem } from '../../types';
-import { extraKey, shoppingItemKey } from './shoppingItemKey';
+import { rowKeys } from './shoppingItemKey';
 import { pantryItemsToRestock } from './pantryStaples';
 import { formatSalePrice } from './formatSalePrice';
 import {
   buildReminderLines,
-  CATEGORY_ORDER,
   formatShoppingListText,
+  groupShoppingListRows,
   parseExtraItems,
+  type ShoppingRow,
 } from './formatShoppingListText';
 
 interface ShoppingListProps {
   items: ShoppingListItem[];
   checkedKeys: Set<string>;
-  onToggle: (key: string) => void;
+  onToggle: (keys: string[]) => void;
   mealPlanTotal: number;
   loyaltyProgram?: { label: string; modifier: string } | null;
   extras: ExtraItem[];
@@ -25,13 +26,6 @@ interface ShoppingListProps {
     lines: string[]
   ) => Promise<{ success: boolean; error?: string }>;
 }
-
-// A row in a category section is either a meal-plan item or a user-added extra.
-// They share the aisle grouping but render slightly differently (extras carry a
-// remove button and an estimated price; meal items carry sale/loyalty info).
-type Row =
-  | { kind: 'meal'; item: ShoppingListItem }
-  | { kind: 'extra'; item: ExtraItem };
 
 export function ShoppingList({
   items,
@@ -52,30 +46,22 @@ export function ShoppingList({
   const [sent, setSent] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
 
-  // Group meal-plan items and extras together by category so extras land in the
-  // right store section (cheddar -> dairy, paper towels -> other) instead of a
-  // separate bucket.
-  const grouped = new Map<string, Row[]>();
-  const pushRow = (category: string, row: Row) => {
-    const cat = (category || 'other').toLowerCase();
-    if (!grouped.has(cat)) grouped.set(cat, []);
-    grouped.get(cat)!.push(row);
-  };
-  for (const item of items) pushRow(item.category, { kind: 'meal', item });
-  for (const ex of extras) pushRow(ex.category, { kind: 'extra', item: ex });
+  // Meal-plan items and extras share the aisle sections, deduped the same way as
+  // the copied text, so the rows, the count and the total all agree.
+  const groups = groupShoppingListRows(items, extras);
+  const rows = groups.flatMap((g) => g.rows);
 
-  const sortedCategories = [...grouped.keys()].sort((a, b) => {
-    const ai = CATEGORY_ORDER.indexOf(a);
-    const bi = CATEGORY_ORDER.indexOf(b);
-    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
-  });
-
-  const saleCount = items.filter((i) => i.onSale).length;
+  const saleCount = rows.filter(
+    (r) => r.kind === 'meal' && r.item.onSale
+  ).length;
   // Extras with a Gemini estimate fold into the total; uncosted ones (null) just
   // don't move it. Total = the meal-plan estimate plus whatever the extras add.
-  const extrasTotal = extras.reduce((sum, e) => sum + (e.price ?? 0), 0);
+  const extrasTotal = rows.reduce(
+    (sum, r) => sum + (r.kind === 'extra' ? (r.item.price ?? 0) : 0),
+    0
+  );
   const total = mealPlanTotal + extrasTotal;
-  const totalItems = items.length + extras.length;
+  const totalItems = rows.length;
   const copyText = formatShoppingListText(items, extras);
   // De-duped, aisle-ordered lines for Apple Reminders, with an aisle divider row
   // before each group so the flat Standard list reads like sections.
@@ -122,9 +108,10 @@ export function ShoppingList({
     setDraft('');
   };
 
-  const renderMealRow = (item: ShoppingListItem) => {
-    const key = shoppingItemKey(item);
-    const checked = checkedKeys.has(key);
+  const renderMealRow = (row: Extract<ShoppingRow, { kind: 'meal' }>) => {
+    const { item } = row;
+    const keys = rowKeys(row);
+    const checked = keys.some((k) => checkedKeys.has(k));
     const classes = [
       'shopping-list__item',
       item.onSale ? 'shopping-list__item--sale' : '',
@@ -133,13 +120,13 @@ export function ShoppingList({
       .filter(Boolean)
       .join(' ');
     return (
-      <li key={key} className="shopping-list__item-row">
+      <li key={keys[0]} className="shopping-list__item-row">
         <label className={classes}>
           <input
             type="checkbox"
             className="shopping-list__item-checkbox"
             checked={checked}
-            onChange={() => onToggle(key)}
+            onChange={() => onToggle(keys)}
           />
           <div className="shopping-list__item-info">
             <span className="shopping-list__item-name" title={item.name}>
@@ -165,9 +152,10 @@ export function ShoppingList({
     );
   };
 
-  const renderExtraRow = (ex: ExtraItem) => {
-    const key = extraKey(ex.name);
-    const checked = checkedKeys.has(key);
+  const renderExtraRow = (row: Extract<ShoppingRow, { kind: 'extra' }>) => {
+    const ex = row.item;
+    const keys = rowKeys(row);
+    const checked = keys.some((k) => checkedKeys.has(k));
     const classes = [
       'shopping-list__item',
       checked ? 'shopping-list__item--checked' : '',
@@ -176,7 +164,7 @@ export function ShoppingList({
       .join(' ');
     return (
       <li
-        key={key}
+        key={keys[0]}
         className="shopping-list__item-row shopping-list__item-row--extra"
       >
         <label className={classes}>
@@ -184,7 +172,7 @@ export function ShoppingList({
             type="checkbox"
             className="shopping-list__item-checkbox"
             checked={checked}
-            onChange={() => onToggle(key)}
+            onChange={() => onToggle(keys)}
           />
           <div className="shopping-list__item-info">
             <span className="shopping-list__item-name" title={ex.name}>
@@ -266,17 +254,13 @@ export function ShoppingList({
       )}
 
       <div className="shopping-list__grid">
-        {sortedCategories.map((category) => (
+        {groups.map(({ category, rows: categoryRows }) => (
           <div key={category} className="shopping-list__category">
             <h3 className="shopping-list__category-name">{category}</h3>
             <ul className="shopping-list__items">
-              {grouped
-                .get(category)!
-                .map((row) =>
-                  row.kind === 'meal'
-                    ? renderMealRow(row.item)
-                    : renderExtraRow(row.item)
-                )}
+              {categoryRows.map((row) =>
+                row.kind === 'meal' ? renderMealRow(row) : renderExtraRow(row)
+              )}
             </ul>
           </div>
         ))}

@@ -1,7 +1,9 @@
 import * as assert from 'node:assert/strict';
 import type { ShoppingListItem, ExtraItem } from '../../types';
+import { rowKeys } from './shoppingItemKey';
 import {
   buildReminderLines,
+  buildShoppingListRows,
   buildShoppingListLines,
   formatShoppingListText,
   parseExtraItems,
@@ -53,6 +55,24 @@ function extra(name: string, category = 'other'): ExtraItem {
   assert.deepEqual(lines, ['Cumin (1 tsp)']);
 }
 
+// The screen renders these rows, so a shadowed extra must be gone from them
+// (one row, no second price) and its checked box must carry to the meal row.
+{
+  const rows = buildShoppingListRows(
+    [item('Garlic', 'produce', '1 head')],
+    [{ name: 'garlic', price: 0.5, category: 'other' }]
+  );
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].kind, 'meal');
+  assert.deepEqual(rowKeys(rows[0]), ['produce::garlic', 'extra:garlic']);
+}
+
+// With no extra behind it, a meal row ignores a leftover extra key.
+assert.deepEqual(
+  rowKeys(buildShoppingListRows([item('Garlic', 'produce')], [])[0]),
+  ['produce::garlic']
+);
+
 // No items and no extras is an empty string, not a stray newline.
 assert.equal(formatShoppingListText([], []), '');
 assert.equal(formatShoppingListText([], [extra('   '), extra('  ')]), '');
@@ -83,4 +103,4 @@ assert.deepEqual(parseExtraItems(''), []);
 // No items -> no dividers, so the Send button stays disabled.
 assert.deepEqual(buildReminderLines([], []), []);
 
-console.log('formatShoppingListText: 9/9 passed');
+console.log('formatShoppingListText: 11/11 passed');
