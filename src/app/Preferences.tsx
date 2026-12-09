@@ -118,7 +118,6 @@ export function Preferences({
   // Download the current preferences as JSON — a portable backup that survives
   // checkout churn and seeds a fresh machine.
   const handleExport = () => {
-    if (!prefs) return;
     const blob = new Blob([JSON.stringify(prefs, null, 2)], {
       type: 'application/json',
     });
@@ -493,7 +492,7 @@ export function Preferences({
                 type="button"
                 className="preferences-modal__backup-btn"
                 onClick={handleExport}
-                disabled={!prefs || saving || regenerating}
+                disabled={saving || regenerating}
               >
                 Export
               </button>

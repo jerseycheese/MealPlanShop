@@ -1,7 +1,8 @@
-import { Fragment } from "react";
-import type { DayPlan, MealType } from "../../types";
-import { MEAL_TYPES, DAYS_OF_WEEK } from "../../types";
-import { WeekGridCell } from "./WeekGridCell";
+import { Fragment } from 'react';
+import type { DayPlan, MealType } from '../../types';
+import { MEAL_TYPES, DAYS_OF_WEEK } from '../../types';
+import { WeekGridCell } from './WeekGridCell';
+import { dayShort } from './dayShort';
 
 interface WeekViewProps {
   weekPlan: DayPlan[];
@@ -20,10 +21,6 @@ interface WeekViewProps {
 function dayOrder(day: string): number {
   const i = (DAYS_OF_WEEK as readonly string[]).indexOf(day.toLowerCase());
   return i === -1 ? DAYS_OF_WEEK.length : i;
-}
-
-function dayShort(day: string): string {
-  return day.charAt(0).toUpperCase() + day.slice(1, 3).toLowerCase();
 }
 
 function capitalize(s: string): string {
@@ -60,9 +57,13 @@ export function WeekView({
             {MEAL_TYPES.map((type) => {
               const meal = d[type];
               const isPickedUp =
-                !!pickedUp && pickedUp.day === d.day && pickedUp.mealType === type;
+                !!pickedUp &&
+                pickedUp.day === d.day &&
+                pickedUp.mealType === type;
               const isValidTarget =
-                !!pickedUp && pickedUp.mealType === type && pickedUp.day !== d.day;
+                !!pickedUp &&
+                pickedUp.mealType === type &&
+                pickedUp.day !== d.day;
               const moving =
                 !!movingPair &&
                 movingPair.mealType === type &&
@@ -89,7 +90,8 @@ export function WeekView({
       </div>
 
       <p className="week-view__hint">
-        Drag a meal to another day, or tap one to pick it up and tap where it should go.
+        Drag a meal to another day, or tap one to pick it up and tap where it
+        should go.
       </p>
 
       <div className="week-view__status" role="status" aria-live="polite">
