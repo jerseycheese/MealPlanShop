@@ -6,11 +6,17 @@ import type {
 } from '../types';
 import { MEAL_TYPES, DAYS_OF_WEEK } from '../types';
 import { normalize } from '../normalize';
+import { HttpError } from './lib/httpError';
 
 // A sibling module so the validation can be unit-tested without booting the
 // Express server.
 
-export class ValidationError extends Error {}
+// A 400 the error middleware sends like any other HttpError.
+export class ValidationError extends HttpError {
+  constructor(message: string) {
+    super(400, message);
+  }
+}
 
 const VALID_MEAL_TYPES = new Set<string>(MEAL_TYPES);
 const VALID_DAYS_OF_WEEK = new Set<string>(DAYS_OF_WEEK);
@@ -56,8 +62,8 @@ function validateStringArray(
   return cleaned;
 }
 
-// Validates an optional positive numeric field the way maxActiveTime is — finite,
-// in-range, integer when asked (calorie targets) or any positive number otherwise
+// Validates an optional positive numeric field (maxActiveTime and the per-member
+// sizing hints) — finite, in-range, integer when asked (calorie targets) or any positive number otherwise
 // (portion multipliers like 1.5). Returns undefined for absent/null/0 so the field
 // is omitted from stored prefs, keeping the member shape (and fingerprint) stable
 // for households that don't use it.
@@ -76,7 +82,7 @@ function validateOptionalPositiveNumber(
   if (value < 0 || value > opts.max) {
     throw new ValidationError(`${label} must be between 0 and ${opts.max}`);
   }
-  return value > 0 ? value : undefined; // 0 = "unset", omitted like maxActiveTime
+  return value > 0 ? value : undefined; // 0 = "unset", omitted
 }
 
 // Validates the per-day meal map. Keys must be day names (lowercase-trimmed via
@@ -226,20 +232,11 @@ export function validatePreferences(input: unknown): UserPreferences {
     );
   }
 
-  // Optional active-time cap. Unset/0 means "any". When present it must be a
-  // non-negative integer within a sane ceiling.
-  const cap = p.maxActiveTime;
-  if (cap !== undefined && cap !== null) {
-    if (
-      !Number.isInteger(cap) ||
-      (cap as number) < 0 ||
-      (cap as number) > MAX_ACTIVE_TIME
-    ) {
-      throw new ValidationError(
-        `maxActiveTime must be an integer between 0 and ${MAX_ACTIVE_TIME} (0 = no cap)`
-      );
-    }
-  }
+  // Optional active-time cap. Unset/0 means "any".
+  const cap = validateOptionalPositiveNumber('maxActiveTime', p.maxActiveTime, {
+    integer: true,
+    max: MAX_ACTIVE_TIME,
+  });
 
   const listOpts = { maxItems: MAX_LIST_ITEMS, maxLen: MAX_LIST_ITEM_LEN };
   const members = validateMembers(p.members, listOpts);
@@ -315,7 +312,7 @@ export function validatePreferences(input: unknown): UserPreferences {
     pantryStaples: pantry,
     useUpIngredients: useUp,
     mealsByDay,
-    ...(typeof cap === 'number' && cap > 0 ? { maxActiveTime: cap } : {}),
+    ...(cap ? { maxActiveTime: cap } : {}),
     ...(notes ? { notes } : {}),
   };
 }

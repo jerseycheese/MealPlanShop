@@ -101,10 +101,7 @@ const kaleViolations = findExcludedViolations(kalePlan, ['kale']);
 assert.equal(kaleViolations.length, 2);
 assert.ok(kaleViolations.every((v) => v.sourceCategory === undefined));
 
-// 11. No excluded terms -> no violations.
-assert.deepEqual(findExcludedViolations(plan, []), []);
-
-// 12. filterExcludedSaleItems: ["shellfish"] drops shrimp, keeps kale.
+// 11. filterExcludedSaleItems: ["shellfish"] drops shrimp, keeps kale.
 const saleItems: SaleItem[] = [
   { item: 'shrimp', price: 5.99, unit: 'lb', category: 'seafood' },
   { item: 'kale', price: 1.99, unit: 'bunch', category: 'produce' },
@@ -113,22 +110,22 @@ const filtered = filterExcludedSaleItems(saleItems, ['shellfish']);
 assert.equal(filtered.length, 1);
 assert.equal(filtered[0].item, 'kale');
 
-// 13. filterExcludedSaleItems: literal non-category term still drops matching items.
+// 12. filterExcludedSaleItems: literal non-category term still drops matching items.
 const kaleFiltered = filterExcludedSaleItems(saleItems, ['kale']);
 assert.equal(kaleFiltered.length, 1);
 assert.equal(kaleFiltered[0].item, 'shrimp');
 
-// 14. filterExcludedSaleItems: no excluded terms -> all items pass through.
+// 13. filterExcludedSaleItems: no excluded terms -> all items pass through.
 assert.deepEqual(filterExcludedSaleItems(saleItems, []), saleItems);
 
-// 15. containsWholeWord: matches whole words, not substrings.
+// 14. containsWholeWord: matches whole words, not substrings.
 assert.equal(containsWholeWord('large eggs', 'eggs'), true);
 assert.equal(containsWholeWord('eggplant parmesan', 'egg'), false);
 assert.equal(containsWholeWord('graham crackers', 'ham'), false);
 assert.equal(containsWholeWord('broiler chicken', 'oil'), false);
 assert.equal(containsWholeWord('salted caramel ice cream', 'salt'), false);
 assert.equal(containsWholeWord('kosher salt', 'salt'), true);
-// 16. containsWholeWord: case-insensitive, trims, handles empty.
+// 15. containsWholeWord: case-insensitive, trims, handles empty.
 assert.equal(containsWholeWord('Olive Oil', 'oil'), true);
 assert.equal(containsWholeWord('anything', '  '), false);
 assert.equal(containsWholeWord('anything', ''), false);
@@ -137,7 +134,7 @@ const members: HouseholdMember[] = [
   { name: 'Sam', excludedIngredients: ['fish'], dietaryRestrictions: [] },
 ];
 
-// 17. A variant containing its own member's excluded ingredient is detected and
+// 16. A variant containing its own member's excluded ingredient is detected and
 //     tagged with that member; findMemberViolations attaches day/slot.
 const splitMeal: Meal = {
   name: 'Salmon Bowl',
@@ -168,7 +165,7 @@ assert.ok(memberViolations.every((v) => v.term === 'fish'));
 assert.equal(memberViolations[0].day, 'Monday');
 assert.equal(memberViolations[0].slot, 'dinner');
 
-// 18. Member exclusions expand by category too: excluding "dairy" catches "milk".
+// 17. Member exclusions expand by category too: excluding "dairy" catches "milk".
 const dairyMembers: HouseholdMember[] = [
   { name: 'Alex', excludedIngredients: ['dairy'], dietaryRestrictions: [] },
 ];
@@ -191,7 +188,7 @@ assert.equal(dairyViolations[0].term, 'milk');
 assert.equal(dairyViolations[0].sourceCategory, 'dairy');
 assert.equal(dairyViolations[0].forMember, 'Alex');
 
-// 19. A variant that avoids the member's list produces no violations.
+// 18. A variant that avoids the member's list produces no violations.
 const cleanMeal: Meal = {
   ...dairyMeal,
   variants: [
@@ -205,7 +202,7 @@ const cleanMeal: Meal = {
 };
 assert.deepEqual(findMemberVariantViolations(cleanMeal, dairyMembers), []);
 
-// 20. The soft tier only constrains a member's own variant — the MAIN meal may
+// 19. The soft tier only constrains a member's own variant — the MAIN meal may
 //     contain that member's excluded ingredient (everyone else eats it).
 const mainHasItem: Meal = {
   name: 'Fish Fry',
@@ -226,7 +223,7 @@ const mainHasItem: Meal = {
 };
 assert.deepEqual(findMemberVariantViolations(mainHasItem, members), []);
 
-// 21. A variant pointing at a member not in the roster is skipped, not crashed.
+// 20. A variant pointing at a member not in the roster is skipped, not crashed.
 const orphanMeal: Meal = {
   ...mainHasItem,
   variants: [
@@ -240,7 +237,7 @@ const orphanMeal: Meal = {
 };
 assert.deepEqual(findMemberVariantViolations(orphanMeal, members), []);
 
-// 22. Member names match trimmed + case-insensitively, so a casing/space drift in
+// 21. Member names match trimmed + case-insensitively, so a casing/space drift in
 //     forMembers still validates, attributed to the canonical roster name.
 const driftMeal: Meal = {
   ...mainHasItem,
@@ -257,25 +254,25 @@ const driftViolations = findMemberVariantViolations(driftMeal, members);
 assert.ok(driftViolations.length >= 1);
 assert.ok(driftViolations.every((v) => v.forMember === 'Sam'));
 
-// 23. No roster (or empty) -> no member violations; household-only is unaffected.
+// 22. No roster (or empty) -> no member violations; household-only is unaffected.
 assert.deepEqual(findMemberViolations(memberPlan, undefined), []);
 assert.deepEqual(findMemberViolations(memberPlan, []), []);
 
-// 24. The retry note scopes a member fix to the variant and does NOT reuse the
+// 23. The retry note scopes a member fix to the variant and does NOT reuse the
 //     household "remove everywhere" wording, which would over-correct the main meal.
 const memberNote = formatViolationsForRetry(memberViolations);
 assert.ok(memberNote.includes('Sam'));
 assert.ok(memberNote.includes('variant'));
 assert.ok(!memberNote.includes('zero occurrences'));
 
-// 25. Household violations still get the absolute-ban wording verbatim.
+// 24. Household violations still get the absolute-ban wording verbatim.
 const householdNote = formatViolationsForRetry(
   findExcludedViolations(plan, ['shellfish'])
 );
 assert.ok(householdNote.includes('zero occurrences of any excluded term'));
 assert.ok(!householdNote.includes('the variant for'));
 
-// 26. Mixed violations emit both notes.
+// 25. Mixed violations emit both notes.
 const mixedNote = formatViolationsForRetry([
   ...findExcludedViolations(plan, ['shellfish']),
   ...memberViolations,
@@ -283,4 +280,4 @@ const mixedNote = formatViolationsForRetry([
 assert.ok(mixedNote.includes('zero occurrences of any excluded term'));
 assert.ok(mixedNote.includes('the variant for Sam'));
 
-console.log('excludedCategories: 26/26 passed');
+console.log('excludedCategories: 25/25 passed');

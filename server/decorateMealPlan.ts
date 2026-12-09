@@ -35,9 +35,7 @@ export function decorateMealPlan(
   extraction: ExtractionResult,
   prefs: UserPreferences
 ): MealPlanResult {
-  if (Array.isArray(mealPlan.shoppingList)) {
-    attachSaleJoins(mealPlan.shoppingList, extraction.items);
-  }
+  attachSaleJoins(mealPlan.shoppingList, extraction.items);
 
   return {
     ...mealPlan,

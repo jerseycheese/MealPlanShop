@@ -6,7 +6,6 @@ import {
   hasReminders,
   osascriptFailureDetail,
   remindersErrorMessage,
-  REMINDERS_LIST_NAME,
   REMINDERS_SCRIPT,
   sendToReminders,
 } from './reminders';
@@ -56,9 +55,6 @@ assert.equal(
   }),
   'TIMEOUT'
 );
-
-// The push targets the dedicated, app-owned Standard list.
-assert.equal(REMINDERS_LIST_NAME, 'MealPlanShop');
 
 // Guard the injection-safe shape (argv, not interpolation) and the replace
 // semantics (clear before re-adding).

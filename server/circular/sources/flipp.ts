@@ -116,8 +116,7 @@ export function generateSid(): string {
 
 // Rank a flyer by how likely it is to be the merchant's grocery circular.
 // Higher = better. "Weekly Ad"/"Grocery" wins; "Home", "Apparel", "Outdoor",
-// "In Store Ad" (ALDI's non-grocery insert), and "Monthly" lose. Ties broken
-// by valid_from so the freshest week wins among equals.
+// "In Store Ad" (ALDI's non-grocery insert), and "Monthly" lose.
 function flyerScore(f: FlippFlyerRaw): number {
   const name = (f.name ?? '').toLowerCase();
   let score = 0;
@@ -132,11 +131,19 @@ function flyerScore(f: FlippFlyerRaw): number {
   ) {
     score -= 80;
   }
-  // Tiebreaker: encode valid_from as a numeric suffix (epoch days) so ranking
-  // is deterministic without comparing two fields separately.
-  const t = new Date(f.valid_from ?? '').getTime();
-  if (Number.isFinite(t)) score += t / 86_400_000_000; // tiny nudge, never overwhelms category signal
   return score;
+}
+
+// Name score first; valid_from only breaks a tie, so the freshest week wins
+// among equally named flyers. A missing or unparseable date sorts oldest.
+function isBetterFlyer(f: FlippFlyerRaw, than: FlippFlyerRaw): boolean {
+  const diff = flyerScore(f) - flyerScore(than);
+  if (diff !== 0) return diff > 0;
+  const time = (x: FlippFlyerRaw) => {
+    const t = new Date(x.valid_from ?? '').getTime();
+    return Number.isFinite(t) ? t : -Infinity;
+  };
+  return time(f) > time(than);
 }
 
 // Whole calendar days from today until a date-only "valid_to" (e.g.
@@ -214,7 +221,7 @@ export function toMerchants(
     const validTo = f.valid_to;
     if (!validTo || hasExpired(validTo, now)) continue;
     const existing = byMerchant.get(name);
-    if (!existing || flyerScore(f) > flyerScore(existing)) {
+    if (!existing || isBetterFlyer(f, existing)) {
       byMerchant.set(name, { ...f, valid_to: validTo });
     }
   }

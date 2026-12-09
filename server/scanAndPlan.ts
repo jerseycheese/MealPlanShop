@@ -4,6 +4,7 @@ import type {
   SaleItem,
   UserPreferences,
 } from '../types';
+import { HttpError } from './lib/httpError';
 
 // A sibling module so the generate-then-commit ordering can be unit-tested
 // without booting the Express server.
@@ -44,11 +45,7 @@ export async function scanAndPlan(
   opts: { allowEmpty?: boolean } = {}
 ): Promise<ScanAndPlanResult> {
   if (!opts.allowEmpty && extraction.items.length === 0) {
-    const err = new Error(
-      'No sale items extracted from this circular.'
-    ) as Error & { statusCode?: number };
-    err.statusCode = 422;
-    throw err;
+    throw new HttpError(422, 'No sale items extracted from this circular.');
   }
 
   const prefs = deps.loadPreferences();

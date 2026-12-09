@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { HttpError } from './lib/httpError';
 
 // PDF circular scanning shells out to pdftoppm (poppler). It's only reached for
 // PDF uploads — image upload, Flipp fetch, and the no-circular path never touch
@@ -26,15 +27,11 @@ export function hasPoppler(): boolean {
   return cached;
 }
 
-// Pure: a readable error tagged 422, surfaced by the server error middleware
-// (which honors statusCode) and printed by the CLI. Tagged-plain-Error rather
-// than HttpError because HttpError lives in index.ts, and importing that from
-// the CLI's scan-circular.ts would start the server.
+// Pure: a readable 422, sent by the server error middleware and printed by the CLI.
 export function popplerRequiredError(): Error {
-  const err = new Error(
+  return new HttpError(
+    422,
     "PDF scanning needs poppler (pdftoppm), which isn't installed here. " +
       'Upload a JPG or PNG image instead, or install poppler.'
-  ) as Error & { statusCode?: number };
-  err.statusCode = 422;
-  return err;
+  );
 }
