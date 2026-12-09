@@ -865,8 +865,10 @@ export function App() {
                 onClick={() => setShowStorePicker(true)}
                 disabled={busy}
                 type="button"
+                aria-label="Change store"
               >
-                Change store
+                <span className="header__label-long">Change store</span>
+                <span className="header__label-short">Store</span>
               </button>
               <UploadCircular
                 variant="header"

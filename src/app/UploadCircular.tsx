@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useRef, useState } from 'react';
 
 interface UploadCircularProps {
-  variant: "empty" | "header";
+  variant: 'empty' | 'header';
   onFile: (file: File) => void;
   disabled?: boolean;
   // When false, poppler (pdftoppm) isn't installed — drop PDF from the accepted
@@ -18,15 +18,15 @@ export function UploadCircular({
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const accept = pdfSupported
-    ? ".pdf,.jpg,.jpeg,.png,.webp"
-    : ".jpg,.jpeg,.png,.webp";
+    ? '.pdf,.jpg,.jpeg,.png,.webp'
+    : '.jpg,.jpeg,.png,.webp';
 
   const pickFile = () => inputRef.current?.click();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) onFile(file);
-    e.target.value = "";
+    e.target.value = '';
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -48,7 +48,7 @@ export function UploadCircular({
     />
   );
 
-  if (variant === "header") {
+  if (variant === 'header') {
     return (
       <>
         <button
@@ -56,8 +56,10 @@ export function UploadCircular({
           className="upload-circular__header-btn"
           onClick={pickFile}
           disabled={disabled}
+          aria-label="Upload circular"
         >
-          Upload circular
+          <span className="header__label-long">Upload circular</span>
+          <span className="header__label-short">Upload</span>
         </button>
         {hidden}
       </>
@@ -66,7 +68,7 @@ export function UploadCircular({
 
   return (
     <div
-      className={`upload-circular__dropzone ${dragOver ? "upload-circular__dropzone--over" : ""} ${disabled ? "upload-circular__dropzone--disabled" : ""}`}
+      className={`upload-circular__dropzone ${dragOver ? 'upload-circular__dropzone--over' : ''} ${disabled ? 'upload-circular__dropzone--disabled' : ''}`}
       onClick={() => !disabled && pickFile()}
       onDragOver={(e) => {
         e.preventDefault();
@@ -77,7 +79,7 @@ export function UploadCircular({
       role="button"
       tabIndex={disabled ? -1 : 0}
       onKeyDown={(e) => {
-        if (!disabled && (e.key === "Enter" || e.key === " ")) {
+        if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           pickFile();
         }
@@ -86,13 +88,13 @@ export function UploadCircular({
       <h3 className="upload-circular__title">Upload your weekly circular</h3>
       <p className="upload-circular__hint">
         {pdfSupported
-          ? "Drop a PDF or photo here, or click to choose a file"
-          : "Drop a photo here, or click to choose a file"}
+          ? 'Drop a PDF or photo here, or click to choose a file'
+          : 'Drop a photo here, or click to choose a file'}
       </p>
       <p className="upload-circular__formats">
         {pdfSupported
-          ? "PDF, JPG, PNG, WEBP · up to 25 MB"
-          : "JPG, PNG, WEBP · up to 25 MB — PDF needs poppler"}
+          ? 'PDF, JPG, PNG, WEBP · up to 25 MB'
+          : 'JPG, PNG, WEBP · up to 25 MB — PDF needs poppler'}
       </p>
       {hidden}
     </div>
