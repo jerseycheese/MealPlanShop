@@ -11,6 +11,9 @@
   --color-accent: #b04e22;
   --color-accent-light: #fff0e8;
   --color-on-accent: #ffffff;
+  --color-error: #991b1b;
+  --color-error-bg: #fef2f2;
+  --color-error-border: #fecaca;
   --color-border: #e8e2d8;
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'DM Sans', system-ui, sans-serif;
@@ -34,6 +37,9 @@
     --color-accent: #e8845a;
     --color-accent-light: #3d2418;
     --color-on-accent: #1a1612;
+    --color-error: var(--color-accent);
+    --color-error-bg: var(--color-accent-light);
+    --color-error-border: var(--color-accent);
     --color-border: #3a342c;
     --shadow-card: 0 1px 4px rgba(0, 0, 0, 0.4);
     --shadow-card-hover: 0 2px 8px rgba(0, 0, 0, 0.55);
@@ -57,6 +63,21 @@ body {
   color: var(--color-text);
   background: var(--color-bg);
   -webkit-font-smoothing: antialiased;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* These sit inside clipping parents, so draw the ring inward. */
+.meal-card__toggle:focus-visible,
+.day-tabs__tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.meal-card__toggle:focus-visible {
+  border-radius: var(--radius-md);
 }
 
 ::placeholder {
@@ -405,7 +426,8 @@ body {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 4px 12px;
+  min-height: 44px;
+  padding: 4px 16px;
   border-radius: var(--radius-pill);
   background: var(--color-primary-light);
   color: var(--color-primary);
@@ -447,7 +469,6 @@ body {
   background: var(--color-accent-light);
   padding: 8px 16px;
   border-top: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-accent);
 }
 
 .meal-card__name {
@@ -910,8 +931,8 @@ body {
 
 .shopping-list__extra-remove {
   flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -1094,9 +1115,9 @@ body {
 /* ─── Error Banner ──────────────────────────────── */
 
 .error-banner {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
+  background: var(--color-error-bg);
+  border: 1px solid var(--color-error-border);
+  color: var(--color-error);
   padding: 10px 16px;
   border-radius: var(--radius-sm);
   font-size: 14px;
@@ -1275,7 +1296,8 @@ body {
   font-family: var(--font-body);
   font-size: 13px;
   font-weight: 600;
-  padding: 4px 12px;
+  min-height: 44px;
+  padding: 4px 16px;
   border: 1px solid var(--color-accent);
   border-radius: var(--radius-pill);
   background: var(--color-accent);
@@ -1394,7 +1416,7 @@ body {
 .preferences-modal__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 12px 6px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   padding: 8px;
@@ -1424,7 +1446,10 @@ body {
   color: var(--color-primary);
   font-size: 16px;
   line-height: 1;
-  padding: 2px 6px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -8px -4px -8px -4px;
+  padding: 0;
   border-radius: var(--radius-pill);
 }
 
@@ -1545,6 +1570,7 @@ body {
   align-items: center;
   gap: 6px;
   font-size: 14px;
+  min-height: 44px;
   text-transform: capitalize;
   cursor: pointer;
 }
@@ -1857,6 +1883,21 @@ body {
 }
 
 /* ─── Responsive ────────────────────────────────── */
+
+/* Header pills swap to one-word labels on phones so they don't wrap. */
+.header__label-short {
+  display: none;
+}
+
+@media (max-width: 420px) {
+  .header__label-long {
+    display: none;
+  }
+
+  .header__label-short {
+    display: inline;
+  }
+}
 
 @media (max-width: 480px) {
   .app {
@@ -2276,7 +2317,13 @@ body {
   font-size: 1.2rem;
   cursor: pointer;
   color: var(--color-text-muted);
-  padding: 4px 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.store-picker-modal__dialog .store-picker__header {
+  padding-right: 40px;
 }
 
 .store-picker-modal__close:hover {
