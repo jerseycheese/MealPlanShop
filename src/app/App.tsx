@@ -17,6 +17,7 @@ import { StoreCompare, type StoreComparisonView } from './StoreCompare';
 import { ApiKeyEntry } from './ApiKeyEntry';
 import { useDialog } from './useDialog';
 import { WeekView } from './WeekView';
+import { dayShort } from './dayShort';
 import { API } from './endpoints';
 import { fetchJson, postAction } from './fetchJson';
 import { formatValidThrough, isCircularExpired } from './formatValidThrough';
@@ -29,21 +30,6 @@ import { submitMove, weekStatusMessage } from './weekMove';
 const SAVED_HINT_DISMISS_MS = 3500;
 const SCAN_PROGRESS_POLL_MS = 1500;
 const MEAL_CARD_STAGGER_MS = 80;
-
-const DAY_TAB_LABEL: Record<string, string> = {
-  monday: 'Mon',
-  tuesday: 'Tue',
-  wednesday: 'Wed',
-  thursday: 'Thu',
-  friday: 'Fri',
-  saturday: 'Sat',
-  sunday: 'Sun',
-};
-
-function dayTabLabel(day: string): string {
-  const key = day.trim().toLowerCase();
-  return DAY_TAB_LABEL[key] ?? day.slice(0, 3);
-}
 
 type CircularMeta = {
   storeName: string | null;
@@ -224,7 +210,7 @@ export function App() {
           const state = await fetchJson<{
             planId?: unknown;
             checkedKeys?: unknown;
-            extraItems?: unknown;
+            extraItems?: ExtraItem[];
           }>(API.shoppingListState);
           if (
             planResult.planId &&
@@ -236,30 +222,8 @@ export function App() {
             setCheckedKeys(new Set());
           }
           // Extra items aren't tied to a plan — keep them across regenerates.
-          // The server returns canonical {name, price} objects.
-          setExtras(
-            Array.isArray(state.extraItems)
-              ? (state.extraItems as unknown[]).flatMap((e) =>
-                  e &&
-                  typeof e === 'object' &&
-                  typeof (e as ExtraItem).name === 'string'
-                    ? [
-                        {
-                          name: (e as ExtraItem).name,
-                          price:
-                            typeof (e as ExtraItem).price === 'number'
-                              ? (e as ExtraItem).price
-                              : null,
-                          category:
-                            typeof (e as ExtraItem).category === 'string'
-                              ? (e as ExtraItem).category
-                              : 'other',
-                        },
-                      ]
-                    : []
-                )
-              : []
-          );
+          // The server already normalizes them to {name, price, category}.
+          setExtras(state.extraItems ?? []);
         } catch {
           setCheckedKeys(new Set());
         }
@@ -297,8 +261,7 @@ export function App() {
         setRemindersSupported(data.reminders !== false);
       })
       .catch(() => {
-        setPdfSupported(true);
-        setRemindersSupported(true);
+        // Keep the fail-open defaults both flags start with.
       });
   }, []);
 
@@ -384,10 +347,7 @@ export function App() {
     }
   };
 
-  const handleSwap = async (
-    dayName: string,
-    mealType: 'breakfast' | 'lunch' | 'dinner'
-  ) => {
+  const handleSwap = async (dayName: string, mealType: MealType) => {
     const key = `${dayName}-${mealType}`;
     setSwappingKey(key);
     setSwapError(null);
@@ -1086,7 +1046,7 @@ export function App() {
                       className={`day-tabs__tab ${i === selectedDay ? 'day-tabs__tab--active' : ''}`}
                       onClick={() => setSelectedDay(i)}
                     >
-                      {dayTabLabel(d.day)}
+                      {dayShort(d.day)}
                     </button>
                   ))}
                 </nav>

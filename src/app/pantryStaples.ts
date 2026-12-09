@@ -6,6 +6,7 @@ import type {
   ShoppingListItem,
   UserPreferences,
 } from '../../types';
+import { MEAL_TYPES } from '../../types';
 import { buildShoppingListRows } from './formatShoppingListText';
 import { rowKeys } from './shoppingItemKey';
 
@@ -49,7 +50,7 @@ export function planUsesStaples(
   staples: string[]
 ): boolean {
   return weekPlan.some((day) =>
-    [day.breakfast, day.lunch, day.dinner].some((meal) =>
+    MEAL_TYPES.map((t) => day[t]).some((meal) =>
       [
         ...(meal?.ingredients ?? []),
         ...(meal?.variants?.flatMap((v) => v.ingredients) ?? []),
