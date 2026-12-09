@@ -8,7 +8,7 @@ import { MEAL_TYPES, DAYS_OF_WEEK } from '../types';
 import { normalize } from '../normalize';
 
 // A sibling module so the validation can be unit-tested without booting the
-// Express server (index.ts calls app.listen() at module load).
+// Express server.
 
 export class ValidationError extends Error {}
 

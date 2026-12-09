@@ -14,7 +14,7 @@ import type {
 } from '../types';
 
 // The swap route's work after request validation, in a sibling module so it can
-// be tested with a fake model call (index.ts calls app.listen() at module load).
+// be tested with a fake model call.
 
 export interface GeneratedSwap {
   meal: Meal;

@@ -206,7 +206,8 @@ scripts/
   full-pipeline.ts          # End-to-end pipeline
   run-tests.ts              # Test runner
 server/
-  index.ts                  # Express server for the UI + API endpoints
+  index.ts                  # Express app for the UI + API endpoints
+  main.ts                   # Server entry point (listens on API_PORT)
   circular/sources/flipp.ts # Flipp circular fetching
 src/app/                    # React web UI (Vite)
 samples/                    # Drop your own circulars here (PDFs/images gitignored)

@@ -7,7 +7,7 @@ Personal meal planner: scan a grocery circular (uploaded PDF/image, or auto-fetc
 ```bash
 npm install        # first time only
 npm run dev        # starts BOTH processes via concurrently:
-                   #   API: tsx watch server/index.ts  -> http://localhost:3101
+                   #   API: tsx watch server/main.ts   -> http://localhost:3101
                    #   UI:  vite                       -> http://localhost:5173 (proxies /api -> 3101)
 ```
 
@@ -51,7 +51,7 @@ npm test           # tsx scripts/run-tests.ts — custom runner, NOT jest/vitest
 ```
 prompts/        Gemini prompts: circular-extraction, meal-plan-generation, meal-swap
 scripts/        CLI entry points (scan/plan/pipeline), run-tests.ts, prompt builders
-server/         Express app (index.ts), circular/ (Flipp client + categorize),
+server/         Express app (index.ts; main.ts listens), circular/ (Flipp client + categorize),
                 lib/jsonStore.ts (atomic JSON I/O), secrets.ts, validatePreferences.ts,
                 mergeShoppingList.ts, moveMeal.ts, dataDir.ts
 src/app/        React UI: App.tsx, Preferences, StorePicker, UploadCircular,

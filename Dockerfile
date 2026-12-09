@@ -28,4 +28,4 @@ EXPOSE 3101
 
 # tsx directly. Node binds 0.0.0.0/:: by default (app.listen has no host arg),
 # so the server is reachable via -p; NODE_ENV=production serves the built UI.
-CMD ["npx", "tsx", "server/index.ts"]
+CMD ["npx", "tsx", "server/main.ts"]
