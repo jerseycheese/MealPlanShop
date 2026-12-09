@@ -27,6 +27,8 @@ export async function planAndWrite(
   await scanAndPlan(extraction, {
     loadPreferences: () => preferences,
     generate,
+    // writeMealPlan below runs decorateMealPlan, so the plan passes through here.
+    decorate: (plan) => plan,
     commit: (ext, plan) => {
       const extractionPath = writeExtraction(
         ext,

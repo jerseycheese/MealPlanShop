@@ -11,8 +11,7 @@ import { readJsonOrNull } from './lib/jsonStore';
 // also how the tests pin it to a temp dir.
 //
 // A sibling module (like validatePreferences / prefs-fingerprint)
-// so it can be unit-tested without booting index.ts, which calls app.listen()
-// at module load.
+// so it can be unit-tested without booting the Express server.
 export function resolveDataDir(env: NodeJS.ProcessEnv = process.env): string {
   const override = env.MEALPLANSHOP_DATA_DIR?.trim();
   if (override) return override;

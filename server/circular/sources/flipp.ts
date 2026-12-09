@@ -4,7 +4,7 @@ import {
   deduplicateItems,
   validateValidThrough,
 } from '../../../scripts/scan-circular';
-import { categorizeItems } from '../categorize';
+import { categorizeItems, type CategorizeResult } from '../categorize';
 import { parseLocalDate } from '../../../parseLocalDate';
 
 const BASE = 'https://flyers-ng.flippback.com/api/flipp';
@@ -374,6 +374,8 @@ export function parseItem(
 export interface FetchFlyerOptions {
   storeName?: string | null;
   validThrough?: string | null;
+  // Defaults to the Gemini-backed categorizer; tests pass a stub.
+  categorize?: (names: string[]) => Promise<CategorizeResult>;
 }
 
 export interface FetchFlyerResult {
@@ -409,7 +411,8 @@ export async function fetchFlyer(
   // including a "skip" sentinel for non-food items so we can drop them.
   let degraded = false;
   if (items.length) {
-    const result = await categorizeItems(items.map((i) => i.item));
+    const categorize = opts.categorize ?? categorizeItems;
+    const result = await categorize(items.map((i) => i.item));
     const categories = result.categories;
     degraded = result.degraded;
     const kept: SaleItem[] = [];

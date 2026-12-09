@@ -6,7 +6,7 @@ import type {
 } from '../types';
 
 // A sibling module so the generate-then-commit ordering can be unit-tested
-// without booting the Express server (index.ts calls app.listen() at module load).
+// without booting the Express server.
 
 export interface ScanAndPlanDeps {
   // Resolve current preferences, read fresh so a mid-session change is honored.
@@ -17,7 +17,7 @@ export interface ScanAndPlanDeps {
     prefs: UserPreferences
   ) => Promise<MealPlanResult>;
   // Finalize the plan before it's committed (loyalty/unit joins, planId, fingerprint).
-  decorate?: (
+  decorate: (
     plan: MealPlanResult,
     extraction: ExtractionResult,
     prefs: UserPreferences
@@ -53,9 +53,7 @@ export async function scanAndPlan(
 
   const prefs = deps.loadPreferences();
   const plan = await deps.generate(extraction.items, prefs);
-  const finalPlan = deps.decorate
-    ? deps.decorate(plan, extraction, prefs)
-    : plan;
+  const finalPlan = deps.decorate(plan, extraction, prefs);
   deps.commit(extraction, finalPlan);
 
   return {

@@ -43,6 +43,7 @@ export async function run(): Promise<void> {
     await assert.rejects(
       scanAndPlan(extractionWith([saleItem('milk')]), {
         loadPreferences: () => PREFS,
+        decorate: (plan) => plan,
         generate: async () => {
           throw new Error('Gemini boom');
         },
@@ -61,6 +62,7 @@ export async function run(): Promise<void> {
     const ext = extractionWith([saleItem('chicken')]);
     const result = await scanAndPlan(ext, {
       loadPreferences: () => PREFS,
+      decorate: (plan) => plan,
       generate: async () => PLAN,
       commit: (e, p) => commits.push({ ext: e, plan: p }),
     });
@@ -94,6 +96,7 @@ export async function run(): Promise<void> {
     await assert.rejects(
       scanAndPlan(extractionWith([]), {
         loadPreferences: () => PREFS,
+        decorate: (plan) => plan,
         generate: async () => {
           generated += 1;
           return PLAN;
@@ -115,6 +118,7 @@ export async function run(): Promise<void> {
       extractionWith([], "Trader Joe's"),
       {
         loadPreferences: () => PREFS,
+        decorate: (plan) => plan,
         generate: async () => PLAN,
         commit: () => {
           committed += 1;
