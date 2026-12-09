@@ -1,5 +1,6 @@
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
+import { HttpError } from './lib/httpError';
 
 const execFileAsync = promisify(execFile);
 
@@ -118,7 +119,7 @@ export function osascriptFailureDetail(err: unknown): string {
 }
 
 // Push the titles into the named Reminders list (replace semantics). Throws a
-// plain Error tagged statusCode 422 — honored by the server error middleware —
+// 422 HttpError — sent by the server error middleware —
 // with a readable message on any osascript failure. Async on purpose: a long
 // list takes tens of seconds, and a sync call would freeze every other request.
 export async function sendToReminders(
@@ -133,10 +134,6 @@ export async function sendToReminders(
     );
   } catch (err) {
     const detail = osascriptFailureDetail(err);
-    const wrapped = new Error(remindersErrorMessage(detail)) as Error & {
-      statusCode?: number;
-    };
-    wrapped.statusCode = 422;
-    throw wrapped;
+    throw new HttpError(422, remindersErrorMessage(detail));
   }
 }

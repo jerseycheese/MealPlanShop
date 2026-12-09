@@ -1,7 +1,8 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { resolveDataDir } from "./dataDir";
-import { readJsonOrNull, writeJsonAtomic } from "./lib/jsonStore";
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { resolveDataDir } from './dataDir';
+import { readJsonOrNull, writeJsonAtomic } from './lib/jsonStore';
+import { HttpError } from './lib/httpError';
 
 // The Gemini API key lives in the data dir next to preferences, but in its own
 // secrets.json so it never rides the preferences export/import path into a
@@ -15,15 +16,15 @@ export interface Secrets {
 }
 
 const NO_KEY_MESSAGE =
-  "No Gemini API key set. Add one in Settings, or set GEMINI_API_KEY.";
+  'No Gemini API key set. Add one in Settings, or set GEMINI_API_KEY.';
 
 export function secretsPath(env: NodeJS.ProcessEnv = process.env): string {
-  return path.join(resolveDataDir(env), "secrets.json");
+  return path.join(resolveDataDir(env), 'secrets.json');
 }
 
 export function readSecrets(env: NodeJS.ProcessEnv = process.env): Secrets {
   const parsed = readJsonOrNull<Secrets>(secretsPath(env));
-  return parsed && typeof parsed === "object" ? parsed : {};
+  return parsed && typeof parsed === 'object' ? parsed : {};
 }
 
 // The single place key resolution happens: the stored key wins, then the
@@ -31,7 +32,7 @@ export function readSecrets(env: NodeJS.ProcessEnv = process.env): Secrets {
 // as unset. Read fresh each call so a key pasted in the UI takes effect without
 // a restart.
 export function resolveGeminiKey(
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv = process.env
 ): string | null {
   const stored = readSecrets(env).geminiApiKey?.trim();
   if (stored) return stored;
@@ -47,9 +48,7 @@ export function resolveGeminiKey(
 export function requireGeminiKey(env: NodeJS.ProcessEnv = process.env): string {
   const key = resolveGeminiKey(env);
   if (!key) {
-    const err = new Error(NO_KEY_MESSAGE) as Error & { statusCode?: number };
-    err.statusCode = 400;
-    throw err;
+    throw new HttpError(400, NO_KEY_MESSAGE);
   }
   return key;
 }
@@ -60,7 +59,7 @@ export function requireGeminiKey(env: NodeJS.ProcessEnv = process.env): string {
 // key on disk after a user clears it.
 export function saveGeminiKey(
   key: string,
-  env: NodeJS.ProcessEnv = process.env,
+  env: NodeJS.ProcessEnv = process.env
 ): void {
   fs.mkdirSync(resolveDataDir(env), { recursive: true });
   writeJsonAtomic(secretsPath(env), {
@@ -80,6 +79,6 @@ export function clearGeminiKey(env: NodeJS.ProcessEnv = process.env): void {
 // shows just enough to recognize which key is set.
 export function maskKey(key: string): string {
   const k = key.trim();
-  if (k.length <= 8) return "****";
+  if (k.length <= 8) return '****';
   return `${k.slice(0, 4)}...${k.slice(-4)}`;
 }

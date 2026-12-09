@@ -7,7 +7,6 @@ import {
   daysUntil,
   hasExpired,
   toMerchants,
-  isFlippCacheStale,
   type FlippItemDetail,
 } from './sources/flipp';
 
@@ -177,28 +176,43 @@ assert.deepEqual(
   'valid flyer survives a higher-scoring expired one for the same merchant'
 );
 
-// isFlippCacheStale — _cachedAt bounds an entry whose validThrough is null
-const dayMs = 24 * 60 * 60 * 1000;
-assert.equal(
-  isFlippCacheStale({ validThrough: '2026-06-04' }, morning),
-  true,
-  'past validThrough'
+// toMerchants — valid_from only breaks a name-score tie; it never outweighs the
+// weekly-ad bonus
+const tiebreak = (flyers: Parameters<typeof toMerchants>[0]) =>
+  toMerchants(flyers, morning).map((m) => m.flyerId);
+assert.deepEqual(
+  tiebreak([
+    {
+      id: 20,
+      merchant: 'ALDI',
+      name: 'Weekly',
+      valid_from: '2026-06-01',
+      valid_to: '2026-06-11',
+    },
+    { id: 21, merchant: 'ALDI', name: 'Weekly Ad', valid_to: '2026-06-11' },
+  ]),
+  [21],
+  'undated Weekly Ad beats a dated plain Weekly'
 );
-assert.equal(
-  isFlippCacheStale(
-    { validThrough: null, _cachedAt: morning.getTime() - 2 * dayMs },
-    morning
-  ),
-  false,
-  'recent null-date entry kept'
-);
-assert.equal(
-  isFlippCacheStale(
-    { validThrough: null, _cachedAt: morning.getTime() - 9 * dayMs },
-    morning
-  ),
-  true,
-  'old null-date entry expires'
+assert.deepEqual(
+  tiebreak([
+    {
+      id: 30,
+      merchant: 'ALDI',
+      name: 'Weekly Ad',
+      valid_from: '2026-05-28',
+      valid_to: '2026-06-11',
+    },
+    {
+      id: 31,
+      merchant: 'ALDI',
+      name: 'Weekly Ad',
+      valid_from: '2026-06-04',
+      valid_to: '2026-06-11',
+    },
+  ]),
+  [31],
+  'same name: the later valid_from wins'
 );
 
 console.log('flipp.test.ts: all assertions passed');

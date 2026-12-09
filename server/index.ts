@@ -21,7 +21,8 @@ import { decorateMealPlan } from './decorateMealPlan';
 import { swapMeal } from './swapMeal';
 import { moveMealInWeekPlan } from './moveMeal';
 import { scanAndPlan } from './scanAndPlan';
-import { validatePreferences, ValidationError } from './validatePreferences';
+import { validatePreferences } from './validatePreferences';
+import { HttpError } from './lib/httpError';
 import { stapleChangeKeepsPlanFresh } from '../src/app/pantryStaples';
 import { updatePantryStaples } from './updatePantryStaples';
 import {
@@ -96,7 +97,6 @@ const MAX_EXTRA_ITEM_LEN = 200;
 // route 400s rather than truncating.
 const MAX_REMINDER_ITEMS = 200;
 
-const ALLOWED_EXTENSIONS = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.webp']);
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
 
 // Magic-byte sniffing for the upload endpoint. Extension alone is attacker-
@@ -156,14 +156,34 @@ function ensureDataDir() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-// Throw this from a route to send a specific HTTP status; the error middleware
-// at the bottom serializes it.
-class HttpError extends Error {
-  constructor(
-    public statusCode: number,
-    message: string
-  ) {
-    super(message);
+// Strings from a JSON body field, trimmed, blanks dropped. Anything that isn't
+// an array reads as empty.
+function stringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value
+        .filter((n): n is string => typeof n === 'string')
+        .map((n) => n.trim())
+        .filter(Boolean)
+    : [];
+}
+
+function requireStringList(value: unknown, label: string): string[] {
+  const list = stringList(value);
+  if (list.length === 0) {
+    throw new HttpError(400, `${label} must be a non-empty array of strings`);
+  }
+  return list;
+}
+
+// An upstream Flipp failure is a bad gateway, not our 500.
+async function listFlyersOr502(postalCode: string) {
+  try {
+    return await listFlyers(postalCode);
+  } catch (err) {
+    throw new HttpError(
+      502,
+      err instanceof Error ? err.message : 'Failed to fetch stores'
+    );
   }
 }
 
@@ -390,7 +410,7 @@ export function createApp(): express.Express {
   app.put(
     '/api/preferences',
     asyncRoute((req, res) => {
-      // validatePreferences throws ValidationError → 400 via the error middleware.
+      // validatePreferences throws a ValidationError, which the error middleware sends as a 400.
       const result = validatePreferences(req.body);
       ensureDataDir();
       // Snapshot the prior prefs to a .bak first — preferences are hand-curated and
@@ -411,13 +431,9 @@ export function createApp(): express.Express {
     '/api/pantry-staples',
     asyncRoute((req, res) => {
       const body = (req.body ?? {}) as Record<string, unknown>;
-      const names = (value: unknown): string[] =>
-        Array.isArray(value)
-          ? value.filter((n): n is string => typeof n === 'string')
-          : [];
       const changes = {
-        dropMatching: names(body.dropMatching),
-        add: names(body.add),
+        dropMatching: stringList(body.dropMatching),
+        add: stringList(body.add),
       };
 
       const prefs = loadPreferences();
@@ -603,16 +619,10 @@ export function createApp(): express.Express {
     '/api/extra-items/estimate',
     asyncRoute(async (req, res) => {
       const body = req.body as { names?: unknown } | null | undefined;
-      const names = Array.isArray(body?.names)
-        ? body!.names
-            .filter((n): n is string => typeof n === 'string')
-            .map((n) => n.trim())
-            .filter(Boolean)
-            .slice(0, MAX_EXTRA_ITEMS)
-        : [];
-      if (names.length === 0) {
-        throw new HttpError(400, 'names must be a non-empty array of strings');
-      }
+      const names = requireStringList(body?.names, 'names').slice(
+        0,
+        MAX_EXTRA_ITEMS
+      );
       const prices = await estimateExtraItemPrices(names);
       res.json({ prices });
     })
@@ -628,15 +638,7 @@ export function createApp(): express.Express {
     '/api/reminders',
     asyncRoute(async (req, res) => {
       const body = req.body as { items?: unknown } | null | undefined;
-      const items = Array.isArray(body?.items)
-        ? body!.items
-            .filter((n): n is string => typeof n === 'string')
-            .map((n) => n.trim())
-            .filter(Boolean)
-        : [];
-      if (items.length === 0) {
-        throw new HttpError(400, 'items must be a non-empty array of strings');
-      }
+      const items = requireStringList(body?.items, 'items');
       // The Reminders list is replaced wholesale, so truncating would quietly drop
       // groceries. Refuse instead and let the UI show why.
       if (items.length > MAX_REMINDER_ITEMS) {
@@ -881,7 +883,7 @@ export function createApp(): express.Express {
       // Trust the bytes, not the filename. Detect from magic bytes and reject if
       // the content doesn't match a supported format.
       const detected = detectFileExt(req.file.buffer);
-      if (!detected || !ALLOWED_EXTENSIONS.has(detected)) {
+      if (!detected) {
         throw new HttpError(
           400,
           'Unsupported file type. Allowed: PDF, JPG, PNG, WEBP.'
@@ -951,16 +953,7 @@ export function createApp(): express.Express {
       if (!/^\d{5}$/.test(postalCode)) {
         throw new HttpError(400, 'postalCode must be a 5-digit ZIP');
       }
-      let merchants;
-      try {
-        merchants = await listFlyers(postalCode);
-      } catch (err) {
-        // An upstream Flipp failure is a bad gateway, not our 500.
-        throw new HttpError(
-          502,
-          err instanceof Error ? err.message : 'Failed to fetch stores'
-        );
-      }
+      const merchants = await listFlyersOr502(postalCode);
       saveCircularPrefs({ postalCode });
       res.json({ success: true, merchants });
     })
@@ -1025,15 +1018,7 @@ export function createApp(): express.Express {
         if (!postalCode) {
           throw new HttpError(400, 'Find stores by ZIP first.');
         }
-        let merchants;
-        try {
-          merchants = await listFlyers(postalCode);
-        } catch (err) {
-          throw new HttpError(
-            502,
-            err instanceof Error ? err.message : 'Failed to fetch stores'
-          );
-        }
+        const merchants = await listFlyersOr502(postalCode);
         const flyers = eligibleFlyers(merchants, {
           includeAll: body?.includeAll === true,
         });
@@ -1106,12 +1091,10 @@ export function createApp(): express.Express {
         });
         return;
       }
-      // Resolve a status: explicit statusCode wins (HttpError + errors tagged by
-      // runScanAndPlan/fetchFlyer), ValidationError maps to 400, everything else
-      // is an unexpected 500.
-      const status =
-        (err as { statusCode?: number }).statusCode ??
-        (err instanceof ValidationError ? 400 : 500);
+      // An HttpError (ValidationError included) carries its status, as do
+      // body-parser's errors (a malformed JSON body is a 400). Anything else is
+      // an unexpected 500.
+      const status = (err as { statusCode?: number }).statusCode ?? 500;
       if (status >= 500) console.error('[unhandled]', err);
       res.status(status).json({
         success: false,

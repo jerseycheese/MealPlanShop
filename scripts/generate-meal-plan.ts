@@ -144,6 +144,18 @@ function scanMealForViolations(
   return hits;
 }
 
+// Every planned meal in the week, with the day and slot it sits in.
+function* plannedMeals(
+  plan: MealPlanResult
+): Generator<{ day: string; slot: MealType; meal: Meal }> {
+  for (const day of plan.weekPlan) {
+    for (const slot of MEAL_TYPES) {
+      const meal = day[slot];
+      if (meal) yield { day: day.day, slot, meal };
+    }
+  }
+}
+
 export function findExcludedViolations(
   plan: MealPlanResult,
   excluded: string[]
@@ -151,13 +163,9 @@ export function findExcludedViolations(
   const expanded = expandExcludedTerms(excluded);
   if (expanded.length === 0) return [];
   const out: ExcludedViolation[] = [];
-  for (const day of plan.weekPlan) {
-    for (const slot of ['breakfast', 'lunch', 'dinner'] as const) {
-      const meal = day[slot];
-      if (!meal) continue;
-      for (const v of scanMealForViolations(meal, expanded)) {
-        out.push({ ...v, day: day.day, slot });
-      }
+  for (const { day, slot, meal } of plannedMeals(plan)) {
+    for (const v of scanMealForViolations(meal, expanded)) {
+      out.push({ ...v, day, slot });
     }
   }
   return out;
@@ -215,13 +223,9 @@ export function findMemberViolations(
 ): ExcludedViolation[] {
   if (!members || members.length === 0) return [];
   const out: ExcludedViolation[] = [];
-  for (const day of plan.weekPlan) {
-    for (const slot of ['breakfast', 'lunch', 'dinner'] as const) {
-      const meal = day[slot];
-      if (!meal) continue;
-      for (const v of findMemberVariantViolations(meal, members)) {
-        out.push({ ...v, day: day.day, slot });
-      }
+  for (const { day, slot, meal } of plannedMeals(plan)) {
+    for (const v of findMemberVariantViolations(meal, members)) {
+      out.push({ ...v, day, slot });
     }
   }
   return out;
@@ -370,15 +374,11 @@ export function flagExcludedMeals(
   plan: MealPlanResult,
   violations: ExcludedViolation[]
 ): void {
-  for (const day of plan.weekPlan) {
-    for (const slot of MEAL_TYPES) {
-      const meal = day[slot];
-      if (!meal) continue;
-      flagExcludedMeal(
-        meal,
-        violations.filter((v) => v.day === day.day && v.slot === slot)
-      );
-    }
+  for (const { day, slot, meal } of plannedMeals(plan)) {
+    flagExcludedMeal(
+      meal,
+      violations.filter((v) => v.day === day && v.slot === slot)
+    );
   }
 }
 
@@ -662,7 +662,7 @@ export async function generateMealPlan(
 export async function generateMealSwap(
   currentPlan: MealPlanResult,
   day: string,
-  mealType: 'breakfast' | 'lunch' | 'dinner',
+  mealType: MealType,
   saleItems: SaleItem[],
   preferences: UserPreferences
 ): Promise<{
@@ -805,7 +805,7 @@ async function main() {
   console.log('\n--- Weekly Meal Plan ---');
   for (const day of result.weekPlan) {
     console.log(`\n${day.day}:`);
-    for (const mealType of ['breakfast', 'lunch', 'dinner'] as const) {
+    for (const mealType of MEAL_TYPES) {
       const meal = day[mealType];
       if (!meal) continue;
       console.log(

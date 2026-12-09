@@ -1,6 +1,12 @@
-import type { DayPlan, Ingredient, Meal, ShoppingListItem } from "../types";
-import { MEAL_TYPES } from "../types";
-import { normalize } from "../normalize";
+import type {
+  DayPlan,
+  Ingredient,
+  Meal,
+  MealType,
+  ShoppingListItem,
+} from '../types';
+import { MEAL_TYPES } from '../types';
+import { normalize } from '../normalize';
 
 // Every ingredient a meal needs to be shopped for, including those introduced by
 // per-member variants. A split meal — salmon for the house, a chicken
@@ -15,7 +21,7 @@ function mealIngredients(meal: Meal): Ingredient[] {
 export interface MergeArgs {
   weekPlan: DayPlan[];
   swappedDayIndex: number;
-  swappedSlot: "breakfast" | "lunch" | "dinner";
+  swappedSlot: MealType;
   newMeal: Meal;
   priorList: ShoppingListItem[];
   regeneratedList: ShoppingListItem[];
@@ -27,7 +33,9 @@ export interface MergeArgs {
 // Gemini's regenerated week list when that list has the item, since the swap
 // usually changes how much of a shared ingredient the week needs. Only
 // genuinely-new ingredients pull a whole fresh entry from the regenerated list.
-export function mergeShoppingListAfterSwap(args: MergeArgs): ShoppingListItem[] {
+export function mergeShoppingListAfterSwap(
+  args: MergeArgs
+): ShoppingListItem[] {
   const {
     weekPlan,
     swappedDayIndex,
@@ -43,7 +51,8 @@ export function mergeShoppingListAfterSwap(args: MergeArgs): ShoppingListItem[] 
       if (dayIndex === swappedDayIndex && slot === swappedSlot) continue;
       const meal = day[slot];
       if (!meal) continue;
-      for (const ing of mealIngredients(meal)) retained.add(normalize(ing.name));
+      for (const ing of mealIngredients(meal))
+        retained.add(normalize(ing.name));
     }
   });
   for (const ing of mealIngredients(newMeal)) retained.add(normalize(ing.name));
@@ -69,10 +78,10 @@ export function mergeShoppingListAfterSwap(args: MergeArgs): ShoppingListItem[] 
       findRegenerated(name) ?? {
         name: ing.name,
         quantity: ing.quantity,
-        category: "other",
+        category: 'other',
         onSale: ing.onSale,
         salePrice: null,
-      },
+      }
     );
     usedNames.add(name);
   }

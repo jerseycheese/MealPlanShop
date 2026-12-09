@@ -14,7 +14,7 @@ npm run dev        # starts BOTH processes via concurrently:
 Verify before working: `lsof -iTCP:3101 -sTCP:LISTEN` shows the API process and `curl -s localhost:3101/api/preferences` returns JSON. Then open http://localhost:5173.
 
 - Check for an already-running server first (`lsof -iTCP:3101 -iTCP:5173`). Don't start a second instance.
-- If 5173 is taken (another worktree or boot-hill-gm), Vite does not fail. It picks the next free port, usually 5174, and logs `Port 5173 is in use, trying another one`. Read the Vite line in the `npm run dev` output for the real URL. `curl localhost:5173` would hit the other app. Setting `PORT` pins Vite to that port and fails if it is taken (also set `API_PORT`, since the API falls back to `PORT`).
+- If 5173 is taken (another worktree or boot-hill-gm), Vite does not fail. It picks the next free port, usually 5174, and logs `Port 5173 is in use, trying another one`. Read the Vite line in the `npm run dev` output for the real URL. `curl localhost:5173` would hit the other app. Setting `PORT` pins Vite to that port and fails if it is taken. `PORT` is Vite's only; the API reads `API_PORT`.
 - Known trap: if the API fails to boot (port conflict, bad env), Vite still starts and every `/api` request hangs. Fix the API process; don't debug the UI.
 - `.claude/launch.json` is the canonical launch (`API_PORT=3101 npm run dev`). If `API_PORT` changes, the Vite proxy follows it, but launch.json and this file are the two places to keep in sync.
 

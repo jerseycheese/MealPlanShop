@@ -1,3 +1,5 @@
+import { HttpError } from './lib/httpError';
+
 // Turn an error thrown by the @google/genai SDK into a short, readable message
 // the UI can show, instead of the opaque JSON blob the SDK stuffs into
 // err.message. Used at the scan/plan/swap call sites so a bad key or a model the
@@ -15,25 +17,21 @@
 // and 5xx fall through untouched so a transient failure is never mislabeled as a
 // bad key — they keep their original message and the default 500.
 
-type TaggedError = Error & { statusCode?: number };
-
-// Tag a mapped error for HTTP 400 the same way requireGeminiKey does, so the
-// server error middleware forwards the readable message straight to the UI.
-function readable(message: string): TaggedError {
-  const err = new Error(message) as TaggedError;
-  err.statusCode = 400;
-  return err;
+// A 400, the same as requireGeminiKey, so the server error middleware forwards
+// the readable message straight to the UI.
+function readable(message: string): HttpError {
+  return new HttpError(400, message);
 }
 
 export function toReadableGeminiError(err: unknown, modelId: string): Error {
   const status =
-    typeof (err as { status?: unknown })?.status === "number"
+    typeof (err as { status?: unknown })?.status === 'number'
       ? (err as { status: number }).status
       : undefined;
   const message =
-    typeof (err as { message?: unknown })?.message === "string"
+    typeof (err as { message?: unknown })?.message === 'string'
       ? (err as { message: string }).message
-      : "";
+      : '';
 
   // Bad key: a 401, or a 400 whose body names the key. The 400 needs the body
   // guard — a plain malformed-request 400 isn't a key problem.
@@ -43,7 +41,7 @@ export function toReadableGeminiError(err: unknown, modelId: string): Error {
     (status === 400 && /api key not valid|invalid api key/i.test(message));
   if (looksLikeBadKey) {
     return readable(
-      "Gemini rejected the API key. Check it in Settings, or update GEMINI_API_KEY.",
+      'Gemini rejected the API key. Check it in Settings, or update GEMINI_API_KEY.'
     );
   }
 
@@ -51,7 +49,7 @@ export function toReadableGeminiError(err: unknown, modelId: string): Error {
   // the API isn't enabled for it.
   if (status === 403 || /PERMISSION_DENIED/i.test(message)) {
     return readable(
-      "Gemini denied access for this API key. It might not reach this model, or the API isn't enabled for the key. Check it in Settings.",
+      "Gemini denied access for this API key. It might not reach this model, or the API isn't enabled for the key. Check it in Settings."
     );
   }
 
@@ -60,11 +58,11 @@ export function toReadableGeminiError(err: unknown, modelId: string): Error {
   if (
     status === 404 ||
     /NOT_FOUND|is not found for API version|is not supported for generateContent/i.test(
-      message,
+      message
     )
   ) {
     return readable(
-      `Gemini model "${modelId}" wasn't found. Set GEMINI_MODEL to a supported model (e.g. gemini-3.5-flash) and try again.`,
+      `Gemini model "${modelId}" wasn't found. Set GEMINI_MODEL to a supported model (e.g. gemini-3.5-flash) and try again.`
     );
   }
 

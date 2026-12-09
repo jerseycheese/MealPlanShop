@@ -12,6 +12,7 @@ import type {
   SaleItem,
   ShoppingListItem,
 } from '../types';
+import { HttpError } from './lib/httpError';
 
 // The swap route's work after request validation, in a sibling module so it can
 // be tested with a fake model call.
@@ -29,10 +30,6 @@ export type GenerateSwap = (
   saleItems: SaleItem[]
 ) => Promise<GeneratedSwap>;
 
-function badRequest(message: string): Error {
-  return Object.assign(new Error(message), { statusCode: 400 });
-}
-
 // Replaces one meal and merges the shopping list. Mutates and returns the plan.
 export async function swapMeal(
   plan: MealPlanResult,
@@ -45,10 +42,10 @@ export async function swapMeal(
     (d) => normalize(d.day) === normalize(day)
   );
   if (dayIndex === -1) {
-    throw badRequest(`Day not found in plan: ${day}`);
+    throw new HttpError(400, `Day not found in plan: ${day}`);
   }
   if (!plan.weekPlan[dayIndex][slot]) {
-    throw badRequest(`No ${slot} in current plan for ${day}`);
+    throw new HttpError(400, `No ${slot} in current plan for ${day}`);
   }
 
   const result = await generate(plan, day, slot, saleItems);
