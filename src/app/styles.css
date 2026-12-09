@@ -70,6 +70,16 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+/* These sit inside clipping parents, so draw the ring inward. */
+.meal-card__toggle:focus-visible,
+.day-tabs__tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.meal-card__toggle:focus-visible {
+  border-radius: var(--radius-md);
+}
+
 ::placeholder {
   color: var(--color-text-muted);
   opacity: 1;
@@ -1406,7 +1416,7 @@ button:focus-visible {
 .preferences-modal__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 6px;
+  gap: 12px 6px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   padding: 8px;
@@ -2310,6 +2320,10 @@ button:focus-visible {
   min-width: 44px;
   min-height: 44px;
   padding: 0;
+}
+
+.store-picker-modal__dialog .store-picker__header {
+  padding-right: 40px;
 }
 
 .store-picker-modal__close:hover {
