@@ -704,7 +704,7 @@ export function createApp(): express.Express {
         if (!extraction) {
           throw new HttpError(
             400,
-            'No circular extracted yet. Upload a circular first.'
+            'Upload a store circular before you make a meal plan.'
           );
         }
         const saleItems = extraction.items;
@@ -762,7 +762,7 @@ export function createApp(): express.Express {
         if (!extraction) {
           throw new HttpError(
             400,
-            'No circular extracted yet. Upload a circular first.'
+            'Upload a store circular before you swap a meal.'
           );
         }
 

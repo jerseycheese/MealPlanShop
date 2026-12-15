@@ -31,7 +31,7 @@ export function hasPoppler(): boolean {
 export function popplerRequiredError(): Error {
   return new HttpError(
     422,
-    "PDF scanning needs poppler (pdftoppm), which isn't installed here. " +
-      'Upload a JPG or PNG image instead, or install poppler.'
+    "Reading PDFs needs a tool called poppler, which isn't installed on this computer. " +
+      'Upload a JPG or PNG instead, or install poppler.'
   );
 }
