@@ -82,8 +82,9 @@ export function remindersErrorMessage(detail: string): string {
   }
   if (text === 'TIMEOUT') {
     return (
-      'Sending to Reminders took too long and was stopped partway through. ' +
-      'Reminders creates items one at a time, so long lists can take a while — try again.'
+      'Sending to Reminders took too long and stopped, so your list may be incomplete. ' +
+      'Try again to replace it. ' +
+      'Long lists take more time because items are added one at a time.'
     );
   }
   const firstLine = text.split('\n')[0] || 'unknown error';

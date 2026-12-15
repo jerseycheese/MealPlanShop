@@ -89,7 +89,9 @@ export function Preferences({
   const persistAnd = async (opts: { regenerate: boolean }) => {
     if (!prefs) return;
     if (hasConflicts) {
-      setError('Resolve preference conflicts before saving.');
+      setError(
+        'A food you excluded is also listed as a pantry staple or something to use up. Remove it from one list, then save.'
+      );
       return;
     }
     if (opts.regenerate) setRegenerating(true);
