@@ -998,10 +998,6 @@ button:focus-visible {
   margin: 0 auto;
 }
 
-.empty-state__upload {
-  margin-top: 32px;
-}
-
 /* ─── Upload Circular ───────────────────────────── */
 
 .upload-circular__input {
